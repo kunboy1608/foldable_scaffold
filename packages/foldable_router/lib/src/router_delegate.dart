@@ -739,6 +739,36 @@ class FoldableRouterDelegate extends RouterDelegate<Uri> with ChangeNotifier {
 
   final RedirectResolver _resolver;
 
+  /// Whether [FoldableRouter.ready] has completed (or there is none).
+  late bool _ready = router.ready == null;
+
+  /// The run of [FoldableRouter.ready], shared by every navigation that waits
+  /// for it.
+  Future<void>? _readyFuture;
+
+  /// Waits for [FoldableRouter.ready], calling it the first time.
+  Future<void> _untilReady(BuildContext context) =>
+      _readyFuture ??= _runReady(router.ready!, context);
+
+  Future<void> _runReady(
+    FoldableReadyCallback ready,
+    BuildContext context,
+  ) async {
+    try {
+      await ready(context);
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'foldable_router',
+          context: ErrorDescription('while waiting for FoldableRouter.ready'),
+        ),
+      );
+    }
+    _ready = true;
+  }
+
   /// Where page transitions come from: the router's own resolver, or the
   /// `package:flutter/material.dart` theme when the app gave none.
   FoldablePageTransitionsResolver get _transitions =>
@@ -1105,6 +1135,12 @@ class FoldableRouterDelegate extends RouterDelegate<Uri> with ChangeNotifier {
     if (target is FoldableShellRoute) target = _firstBranch(target);
     final token = _begin();
     try {
+      if (!_ready) {
+        await _untilReady(context);
+        if (_disposed || !_resolver.isCurrent(token) || !context.mounted) {
+          return null;
+        }
+      }
       final chain = await _resolve(target, token, context);
       if (chain == null) return null;
       if (push && chain.any((r) => r is FoldableShellRoute)) {
@@ -1323,10 +1359,20 @@ class FoldableRouterDelegate extends RouterDelegate<Uri> with ChangeNotifier {
   /// there is none. Errors of the navigation are thrown.
   Future<void> openUri(Uri uri) async {
     if (_disposed) return;
-    _requireRouterContext();
+    final context = _requireRouterContext();
     final route = router.routeFor(uri);
     if (route == null) {
-      _end(_begin()); // Supersede whatever is pending.
+      final token = _begin(); // Supersede whatever is pending.
+      if (!_ready) {
+        try {
+          await _untilReady(context);
+        } finally {
+          _end(token);
+        }
+        if (_disposed || !_resolver.isCurrent(token)) return;
+      } else {
+        _end(token);
+      }
       _showNotFound(uri);
       return;
     }

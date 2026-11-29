@@ -16,7 +16,11 @@ export 'src/foldable_route.dart'
         FoldableShellState;
 export 'src/foldable_params.dart' show FoldableParams;
 export 'src/foldable_router.dart'
-    show FoldableRouter, FoldableRouteFactory, FoldableNotFoundBuilder;
+    show
+        FoldableRouter,
+        FoldableRouteFactory,
+        FoldableNotFoundBuilder,
+        FoldableReadyCallback;
 export 'src/foldable_panes.dart' show FoldablePane, FoldablePanes;
 export 'src/page_transitions.dart' show FoldablePageTransitionsResolver;
 export 'src/redirect_resolver.dart'

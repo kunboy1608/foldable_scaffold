@@ -7,8 +7,9 @@ import 'package:flutter/foundation.dart';
 /// The defaults depend on the platform (see [FoldableBreakpoints.forPlatform]):
 ///
 /// * [FoldableBreakpoints.handheld], for Android and iOS (also in a mobile
-///   browser): shows two panes on the inner screen of a foldable or on a
-///   tablet, but never on a phone, not even one held sideways.
+///   browser): two panes from a window 840 wide and 600 on its short side
+///   (the inner screen of a foldable or a tablet, usually held sideways), but
+///   never on a phone, not even one held sideways.
 /// * [FoldableBreakpoints.desktop], for everything else: two panes from a
 ///   window 1200 wide.
 ///
@@ -31,14 +32,18 @@ class FoldableBreakpoints {
   ///
   /// The body and the secondary body are shown side by side when the scaffold
   /// is [split] wide **and** the shortest side of the window is at least
-  /// [splitMinShortestSide]. That is the `sw600dp` rule of Android, and it
-  /// separates what folds open into a small tablet (the inner screen of a
-  /// Galaxy Z Fold, an unfolded iPhone Duo) from a phone: a phone is at most
+  /// [splitMinShortestSide]. The width is the *expanded* window class of
+  /// Material 3 (840): below it each of two panes would be under about 420,
+  /// too narrow to be useful. The short side is the `sw600dp` rule of Android,
+  /// and it separates what folds open into a small tablet (the inner screen of
+  /// a Galaxy Z Fold, an unfolded iPhone Duo) from a phone: a phone is at most
   /// about 480 on its short side, in either orientation, so it keeps one pane.
+  /// A separating fold still splits the panes at the fold below 840 (see
+  /// `FoldableScaffold.followFold`).
   const FoldableBreakpoints.handheld({
     this.rail = 600,
     this.wideRail = 1000,
-    this.split = 600,
+    this.split = 840,
     this.splitMinShortestSide = 600,
   });
 

@@ -146,11 +146,9 @@ void main() {
         EdgeInsets.zero,
       );
       expect(
-        vertical(
-          const Rect.fromLTRB(879, 56, 951, 669),
-          [const Rect.fromLTRB(900, 640, 940, 669)],
-          padding: const EdgeInsets.only(bottom: 30),
-        ),
+        vertical(const Rect.fromLTRB(879, 56, 951, 669), [
+          const Rect.fromLTRB(900, 640, 940, 669),
+        ], padding: const EdgeInsets.only(bottom: 30)),
         EdgeInsets.zero,
       );
       expect(

@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart'
 import 'package:foldable_core/foldable_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'foldable_extend_body.dart';
 import 'foldable_navigation.dart';
 import 'foldable_navigation_overlay.dart';
 import 'foldable_scaffold_controller.dart';
@@ -26,8 +27,9 @@ import 'foldable_scaffold_theme.dart';
 ///
 /// * Below 600: one pane at a time, no navigation rail.
 /// * From 600: the primary navigation is shown sideways, one pane at a time.
-/// * From 1200 on desktop, or from 600 on the inner screen of a foldable or a
-///   tablet (a window at least 600 on its short side, so never a phone): the
+/// * From 1200 on desktop, or from 840 on the inner screen of a foldable or a
+///   tablet (a window at least 600 on its short side, so never a phone), or at
+///   a separating fold: the
 ///   body and the secondary body are shown side by side, with a divider that
 ///   can be dragged to resize them. The divider stops where either pane would
 ///   get narrower than [minBodySize].
@@ -97,7 +99,8 @@ import 'foldable_scaffold_theme.dart';
 /// [resizeToAvoidBottomInset], [primary], [drawerDragStartBehavior],
 /// [drawerScrimColor], [drawerEdgeDragWidth], [drawerEnableOpenDragGesture],
 /// [endDrawerEnableOpenDragGesture], [restorationId] and
-/// [drawerBarrierDismissible]. [extendBody] defaults to `false`, like
+/// [drawerBarrierDismissible]. [extendBody] is set per edge (a
+/// [FoldableExtendBody]) and extends under no navigation by default, like
 /// [Scaffold].
 ///
 /// `bottomSheetScrimBuilder` is not forwarded: `Scaffold`'s default for it is
@@ -138,7 +141,7 @@ class FoldableScaffold extends StatefulWidget {
     this.navigationKey,
     this.hasSecondaryBody,
     this.primary = true,
-    this.extendBody = false,
+    this.extendBody = FoldableExtendBody.none,
     this.extendBodyBehindAppBar = false,
     this.focusOnPrimaryBody = false,
     this.breakpoints,
@@ -359,14 +362,23 @@ class FoldableScaffold extends StatefulWidget {
   /// [Scaffold.primary].
   final bool primary;
 
-  /// Whether the panes extend under the navigation below them or beside them,
-  /// so the content shows through a translucent navigation, like
-  /// [Scaffold.extendBody].
+  /// Which navigations the panes extend under, so the content shows through a
+  /// translucent navigation, like [Scaffold.extendBody]: each physical edge on
+  /// its own ([FoldableExtendBody.left], [FoldableExtendBody.right],
+  /// [FoldableExtendBody.bottom]).
   ///
-  /// * **Below** the panes, it is forwarded to [Scaffold.extendBody]: the body
-  ///   reaches the bottom of the scaffold and its `MediaQuery.padding.bottom`
-  ///   is the height of the bottom navigation.
-  /// * **Beside** the panes (a rail on the left or the right), only the pane
+  /// ```dart
+  /// // Under the bottom bar only; a rail keeps its own column.
+  /// extendBody: const FoldableExtendBody(bottom: true),
+  /// // Under every navigation.
+  /// extendBody: const FoldableExtendBody.all(),
+  /// ```
+  ///
+  /// * **Below** the panes ([FoldableExtendBody.bottom]), it is forwarded to
+  ///   [Scaffold.extendBody]: the body reaches the bottom of the scaffold and
+  ///   its `MediaQuery.padding.bottom` is the height of the bottom navigation.
+  /// * **Beside** the panes (a rail on the left or the right edge,
+  ///   [FoldableExtendBody.left] or [FoldableExtendBody.right]), only the pane
   ///   next to the navigation extends, under it, to the edge of the scaffold:
   ///   the body or the secondary body, the one shown in a single-pane layout,
   ///   or both when they are stacked around a horizontal fold. Its
@@ -390,8 +402,12 @@ class FoldableScaffold extends StatefulWidget {
   /// transition, say) does not apply to it while it is painted from the
   /// overlay; its position does.
   ///
-  /// Defaults to false, like [Scaffold.extendBody].
-  final bool extendBody;
+  /// The navigation of an edge that is not extended under is painted in place,
+  /// next to the panes.
+  ///
+  /// Defaults to [FoldableExtendBody.none]: no edge, like
+  /// [Scaffold.extendBody].
+  final FoldableExtendBody extendBody;
 
   /// Forwarded to [Scaffold.extendBodyBehindAppBar].
   final bool extendBodyBehindAppBar;
@@ -1305,7 +1321,7 @@ class _FoldableScaffoldState extends State<FoldableScaffold>
   }) {
     return Scaffold(
       primary: widget.primary,
-      extendBody: widget.extendBody,
+      extendBody: widget.extendBody.bottom,
       extendBodyBehindAppBar: widget.extendBodyBehindAppBar,
       floatingActionButton: widget.floatingActionButton,
       floatingActionButtonLocation: widget.floatingActionButtonLocation,
@@ -1384,11 +1400,13 @@ class _FoldableScaffoldState extends State<FoldableScaffold>
         // With extendBody, the pane next to a rail reaches the edge of the
         // scaffold, under the rail.
         final extendLeft =
-            widget.extendBody && _hasNavigationOn(FoldableNavigationEdge.left)
+            widget.extendBody.left &&
+                _hasNavigationOn(FoldableNavigationEdge.left)
             ? leftWidth
             : 0.0;
         final extendRight =
-            widget.extendBody && _hasNavigationOn(FoldableNavigationEdge.right)
+            widget.extendBody.right &&
+                _hasNavigationOn(FoldableNavigationEdge.right)
             ? rightWidth
             : 0.0;
         Widget slot(FoldableNavigationEdge edge, double width) {
@@ -1400,7 +1418,7 @@ class _FoldableScaffoldState extends State<FoldableScaffold>
           );
           // Centred across the height, as the slots of a Row were.
           return Align(
-            child: widget.extendBody
+            child: _extendsUnder(edge)
                 ? NavigationOverPanes(overPanes: true, child: navigation)
                 : navigation,
           );
@@ -1611,10 +1629,18 @@ class _FoldableScaffoldState extends State<FoldableScaffold>
     );
   }
 
+  /// Whether the panes extend under the navigation on the physical [edge].
+  bool _extendsUnder(FoldableNavigationEdge edge) => switch (edge) {
+    FoldableNavigationEdge.left => widget.extendBody.left,
+    FoldableNavigationEdge.right => widget.extendBody.right,
+    FoldableNavigationEdge.bottom => widget.extendBody.bottom,
+    _ => false,
+  };
+
   /// The navigation below the panes, given to [Scaffold.bottomNavigationBar] so
   /// the floating action button, `extendBody` and the insets work as usual.
   ///
-  /// With [FoldableScaffold.extendBody] the panes are under it, so it is
+  /// With [FoldableExtendBody.bottom] the panes are under it, so it is
   /// painted from the overlay, above whatever is drawn over them.
   Widget _buildBottomNavigationBar({
     required FrameGeometry frame,
@@ -1637,7 +1663,7 @@ class _FoldableScaffoldState extends State<FoldableScaffold>
               ),
             ),
     );
-    if (!widget.extendBody) return bar;
+    if (!widget.extendBody.bottom) return bar;
     return NavigationOverPanes(overPanes: true, child: bar);
   }
 

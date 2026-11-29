@@ -2,6 +2,18 @@
 
 Changed (behaviour, breaking in the pre-release):
 
+* `FoldableScaffold.extendBody` is a `FoldableExtendBody` instead of a
+  `bool`, set per physical edge: `left` and `right` for a rail beside the
+  panes, `bottom` for the bar below them (forwarded to `Scaffold.extendBody`).
+  Every edge defaults to false (`FoldableExtendBody.none`). Replace
+  `extendBody: true` with `extendBody: const FoldableExtendBody.all()` to keep
+  the old behaviour.
+* On Android and iOS two panes are shown from a width of 840 instead of 600
+  (`FoldableBreakpoints.handheld().split`, the *expanded* window class of
+  Material 3): from 600 each pane was too narrow. The short side of the window
+  must still be at least 600. The inner screen of a foldable and a tablet held
+  upright (under 840 wide) now keep one pane, unless a separating fold splits
+  them. `FoldableBreakpoints.handheld(split: 600)` brings the old rule back.
 * `FoldableBreakpoints` and `FoldableFold` have moved to `foldable_core`.
   `foldable_scaffold` still re-exports them (through `package:foldable_core`
   and its own entry point), so imports keep working.

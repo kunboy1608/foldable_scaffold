@@ -22,7 +22,7 @@ how the panes follow it without a foldable:
 * **Hinge (two screens)** and **Fold, half open**: one pane on each side, at any
   width. The divider cannot be dragged.
 * **Fold, flat**: the divider starts on the crease and can be dragged away. On a
-  desktop window this needs "Phone and tablet rules" (two panes from 600 wide).
+  desktop window this needs "Phone and tablet rules" (two panes from 840 wide).
 
 ## Layout options
 

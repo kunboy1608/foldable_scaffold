@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:foldable_scaffold/src/foldable_scaffold_divider.dart'
     show PaneDivider;
+import 'package:foldable_scaffold/src/foldable_navigation_overlay.dart'
+    show NavigationOverPanes;
 import 'package:foldable_scaffold/src/foldable_scaffold_layout.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -59,7 +61,9 @@ void main() {
           home: Stack(
             children: [
               FoldableScaffold(
-                extendBody: extendBody,
+                extendBody: extendBody
+                    ? const FoldableExtendBody.all()
+                    : FoldableExtendBody.none,
                 body: const SizedBox.expand(),
                 bottomNavigationBar: NavigationBar(
                   selectedIndex: 0,
@@ -119,7 +123,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: FoldableScaffold(
-            extendBody: true,
+            extendBody: const FoldableExtendBody.all(),
             body: _pane('body', seen),
             bottomNavigationBar: NavigationBar(
               selectedIndex: 0,
@@ -157,7 +161,7 @@ void main() {
         MaterialApp(
           // Above the Navigator, so there is no Overlay.
           builder: (context, _) => FoldableScaffold(
-            extendBody: true,
+            extendBody: const FoldableExtendBody.all(),
             body: const SizedBox.expand(),
             bottomNavigationBar: GestureDetector(
               onTap: () => taps.add('navigation'),
@@ -191,7 +195,7 @@ void main() {
             builder: (context, set) {
               setState = set;
               return FoldableScaffold(
-                extendBody: true,
+                extendBody: const FoldableExtendBody.all(),
                 navigationPlacement: (_) => FoldableNavigationPlacement(edge),
                 navigationBuilder: (context, placement, constraints, padding) =>
                     placement.isSide
@@ -248,7 +252,9 @@ void main() {
             builder: (context, set) {
               setState = set;
               return FoldableScaffold(
-                extendBody: extendBody,
+                extendBody: extendBody
+                    ? const FoldableExtendBody.all()
+                    : FoldableExtendBody.none,
                 primaryNavigation: const SizedBox.expand(),
                 bottomNavigationBar: const SizedBox(height: 80),
                 body: const SizedBox.expand(),
@@ -271,7 +277,8 @@ void main() {
     /// [extent] (no system inset).
     Future<({_Seen body, _Seen secondary})> pumpRail(
       WidgetTester tester, {
-      required bool extendBody,
+      bool extendBody = false,
+      FoldableExtendBody? edges,
       FoldableNavigationEdge edge = FoldableNavigationEdge.left,
       TextDirection textDirection = TextDirection.ltr,
       Size size = const Size(1300, 800),
@@ -289,7 +296,11 @@ void main() {
           home: Directionality(
             textDirection: textDirection,
             child: FoldableScaffold(
-              extendBody: extendBody,
+              extendBody:
+                  edges ??
+                  (extendBody
+                      ? const FoldableExtendBody.all()
+                      : FoldableExtendBody.none),
               navigationPlacement: (_) =>
                   FoldableNavigationPlacement(edge, extent: 80),
               primaryNavigation: GestureDetector(
@@ -318,6 +329,82 @@ void main() {
 
     Rect rectOf(WidgetTester tester, String key) =>
         tester.getRect(find.byKey(Key(key), skipOffstage: false));
+
+    testWidgets('each side is set on its own', (tester) async {
+      // Left only: a rail on the left is extended under, one on the right
+      // is not.
+      var seen = await pumpRail(
+        tester,
+        edges: const FoldableExtendBody(left: true),
+      );
+      expect(rectOf(tester, 'body').left, 0);
+      expect(seen.body.padding!.left, 80);
+      expect(
+        find.ancestor(
+          of: find.byKey(const Key('rail')),
+          matching: find.byType(NavigationOverPanes),
+        ),
+        findsOneWidget,
+      );
+
+      seen = await pumpRail(
+        tester,
+        edges: const FoldableExtendBody(left: true),
+        edge: FoldableNavigationEdge.right,
+      );
+      expect(rectOf(tester, 'secondary').right, 1220);
+      expect(seen.secondary.padding!.right, 0);
+      expect(
+        find.ancestor(
+          of: find.byKey(const Key('rail')),
+          matching: find.byType(NavigationOverPanes),
+        ),
+        findsNothing,
+      );
+
+      // Right only: the other way round.
+      seen = await pumpRail(
+        tester,
+        edges: const FoldableExtendBody(right: true),
+        edge: FoldableNavigationEdge.right,
+      );
+      expect(rectOf(tester, 'secondary').right, 1300);
+      expect(seen.secondary.padding!.right, 80);
+
+      seen = await pumpRail(
+        tester,
+        edges: const FoldableExtendBody(right: true),
+      );
+      expect(rectOf(tester, 'body').left, 80);
+      expect(seen.body.padding!.left, 0);
+
+      // Bottom only: no rail is extended under.
+      seen = await pumpRail(
+        tester,
+        edges: const FoldableExtendBody(bottom: true),
+      );
+      expect(rectOf(tester, 'body').left, 80);
+      expect(seen.body.padding!.left, 0);
+      expect(
+        find.ancestor(
+          of: find.byKey(const Key('rail')),
+          matching: find.byType(NavigationOverPanes),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('the edges are physical in RTL', (tester) async {
+      // In RTL the body is on the right: a left rail extends the secondary.
+      final seen = await pumpRail(
+        tester,
+        edges: const FoldableExtendBody(left: true),
+        textDirection: TextDirection.rtl,
+      );
+      expect(rectOf(tester, 'secondary').left, 0);
+      expect(seen.secondary.padding!.left, 80);
+      expect(seen.body.padding!.right, 0);
+    });
 
     testWidgets('on the left extends the body only, in LTR', (tester) async {
       await pumpRail(tester, extendBody: false);
@@ -452,7 +539,7 @@ void main() {
             builder: (context, set) {
               setState = set;
               return FoldableScaffold(
-                extendBody: true,
+                extendBody: const FoldableExtendBody.all(),
                 navigationPlacement: (_) =>
                     FoldableNavigationPlacement(edge, extent: 80),
                 primaryNavigation: const ColoredBox(
@@ -507,7 +594,9 @@ void main() {
             home: FoldableVerticalBarScope(
               edge: FoldableNavigationEdge.end,
               child: FoldableScaffold(
-                extendBody: extendBody,
+                extendBody: extendBody
+                    ? const FoldableExtendBody.all()
+                    : FoldableExtendBody.none,
                 primaryNavigation: const SizedBox.expand(),
                 body: _pane('body', seen),
               ),
@@ -615,6 +704,86 @@ void main() {
         secondaryLeft: 80.0,
         secondaryRight: 60.0,
       ));
+    });
+  });
+
+  group('extendBody per edge, below the panes', () {
+    Future<void> pumpBar(WidgetTester tester, FoldableExtendBody edges) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: FoldableScaffold(
+            extendBody: edges,
+            bottomNavigationBar: NavigationBar(destinations: _destinations),
+            body: const SizedBox.expand(key: Key('body')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    bool scaffoldExtends(WidgetTester tester) =>
+        tester.widget<Scaffold>(find.byType(Scaffold)).extendBody;
+
+    testWidgets('only bottom extends under the bottom bar', (tester) async {
+      await pumpBar(tester, const FoldableExtendBody(bottom: true));
+      expect(scaffoldExtends(tester), isTrue);
+      expect(tester.getRect(find.byKey(const Key('body'))).bottom, 800);
+      expect(
+        find.ancestor(
+          of: find.byType(NavigationBar),
+          matching: find.byType(NavigationOverPanes),
+        ),
+        findsOneWidget,
+      );
+
+      for (final edges in const [
+        FoldableExtendBody(left: true, right: true),
+        FoldableExtendBody.none,
+      ]) {
+        await pumpBar(tester, edges);
+        expect(scaffoldExtends(tester), isFalse, reason: '$edges');
+        expect(
+          tester.getRect(find.byKey(const Key('body'))).bottom,
+          lessThan(800),
+          reason: '$edges',
+        );
+        expect(
+          find.ancestor(
+            of: find.byType(NavigationBar),
+            matching: find.byType(NavigationOverPanes),
+          ),
+          findsNothing,
+        );
+      }
+    });
+
+    testWidgets('defaults to no edge', (tester) async {
+      expect(
+        const FoldableScaffold(body: SizedBox()).extendBody,
+        FoldableExtendBody.none,
+      );
+      expect(FoldableExtendBody.none.any, isFalse);
+      expect(
+        const FoldableExtendBody.all(),
+        const FoldableExtendBody(left: true, right: true, bottom: true),
+      );
+    });
+
+    test('copyWith, equality and toString', () {
+      const base = FoldableExtendBody(bottom: true);
+      final changed = base.copyWith(left: true);
+      expect(changed, const FoldableExtendBody(left: true, bottom: true));
+      expect(changed, isNot(base));
+      expect(changed.hashCode, isNot(base.hashCode));
+      expect(changed.copyWith(left: false), base);
+      expect(changed.any, isTrue);
+      expect(
+        base.toString(),
+        'FoldableExtendBody(left: false, right: false, bottom: true)',
+      );
     });
   });
 }

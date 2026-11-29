@@ -1,5 +1,11 @@
 ## 0.1.0-dev.2
 
+Changed:
+
+* `FoldableBreakpoints.handheld` splits from 840 wide instead of 600 (the
+  short side of the window must still be 600). Pass `split: 600` for the old
+  rule.
+
 New:
 
 * `FoldableBreakpoints`: the widths at which a scaffold changes its layout

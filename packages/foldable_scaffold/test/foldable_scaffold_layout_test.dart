@@ -120,14 +120,19 @@ void main() {
     test('handheld needs the width and the short side of the window', () {
       const handheld = FoldableBreakpoints.handheld();
 
-      // Inner screen of a foldable or a tablet: 600 wide, 600 on its short side.
+      // Inner screen of a foldable or a tablet sideways: 840 wide, 600 on its
+      // short side. Upright they are under 840 and keep one pane.
       expect(
-        frameOf(const Size(635, 841), breakpoints: handheld).canSplit,
+        frameOf(const Size(841, 635), breakpoints: handheld).canSplit,
         isTrue,
       );
       expect(
-        frameOf(const Size(800, 1280), breakpoints: handheld).canSplit,
+        frameOf(const Size(1280, 800), breakpoints: handheld).canSplit,
         isTrue,
+      );
+      expect(
+        frameOf(const Size(635, 841), breakpoints: handheld).canSplit,
+        isFalse,
       );
       // A phone, even held sideways, and a narrow window of a tablet.
       expect(

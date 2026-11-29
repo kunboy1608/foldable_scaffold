@@ -36,7 +36,9 @@ Future<void> _pump(
     MaterialApp(
       theme: ThemeData(platform: TargetPlatform.linux),
       home: FoldableScaffold(
-        extendBody: extendBody,
+        extendBody: extendBody
+            ? const FoldableExtendBody.all()
+            : FoldableExtendBody.none,
         hasSecondaryBody: secondary != null,
         appBar: withAppBar ? AppBar(title: const Text('title')) : null,
         primaryNavigation: withNavigation ? const SizedBox.expand() : null,

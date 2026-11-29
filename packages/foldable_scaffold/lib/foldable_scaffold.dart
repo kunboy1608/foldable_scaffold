@@ -3,6 +3,7 @@ library;
 
 export 'package:foldable_core/foldable_core.dart';
 
+export 'src/foldable_extend_body.dart';
 export 'src/foldable_navigation.dart';
 export 'src/foldable_platform_scope.dart' show FoldablePlatformScope;
 export 'src/foldable_platform_source.dart';

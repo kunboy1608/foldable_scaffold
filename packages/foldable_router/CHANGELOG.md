@@ -1,5 +1,15 @@
 ## 0.2.0-dev.2
 
+New:
+
+* `FoldableRouter.ready` (a `FoldableReadyCallback`): holds the first
+  navigation until the app is ready, so `pendingBuilder` stays on screen as
+  long as the app needs (restoring the session of the user, any condition of
+  the app). It is called once with the context of the `Router`; the first
+  navigation, a deep link (an unknown one included) and the navigations
+  started meanwhile wait for it, then run their redirects. An error it throws
+  is reported and the launch goes on.
+
 Fixed:
 
 * Popping the page on the right of a two-pane tab whose layout then goes to

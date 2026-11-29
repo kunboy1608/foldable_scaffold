@@ -453,18 +453,21 @@ void main() {
       required TargetPlatform platform,
       required Size portrait,
       required bool split,
+      bool? landscapeSplit,
     }) async {
-      for (final size in [portrait, Size(portrait.height, portrait.width)]) {
+      final landscape = Size(portrait.height, portrait.width);
+      for (final size in [portrait, landscape]) {
+        final expected = size == landscape ? landscapeSplit ?? split : split;
         await _pumpScaffold(tester, size, platform: platform, secondary: true);
-        expect(isSplit(tester), split, reason: '$device at $size');
+        expect(isSplit(tester), expected, reason: '$device at $size');
         expect(
           tester
               .widget<FoldableScaffoldScope>(find.byType(FoldableScaffoldScope))
               .canSplit,
-          split,
+          expected,
           reason: '$device at $size',
         );
-        if (split) {
+        if (expected) {
           // Both panes are usable, not squeezed to nothing.
           expect(_paneWidth(tester, 'body_builder'), greaterThanOrEqualTo(200));
           expect(
@@ -514,33 +517,36 @@ void main() {
       );
     });
 
-    testWidgets('the inner screen of a Galaxy Z Fold8 shows two panes', (
-      tester,
-    ) async {
-      // About 635 x 841 dp (2448 x 1848 px, 403 ppi).
-      await expectPanes(
-        tester,
-        device: 'Z Fold8',
-        platform: TargetPlatform.android,
-        portrait: const Size(635, 841),
-        split: true,
-      );
-    });
+    testWidgets(
+      'the inner screen of a Galaxy Z Fold8 shows two panes sideways',
+      (tester) async {
+        // About 635 x 841 dp (2448 x 1848 px, 403 ppi): under 840 upright.
+        await expectPanes(
+          tester,
+          device: 'Z Fold8',
+          platform: TargetPlatform.android,
+          portrait: const Size(635, 841),
+          split: false,
+          landscapeSplit: true,
+        );
+      },
+    );
 
-    testWidgets('the inner screen of a Galaxy Z Fold8 Ultra shows two panes', (
+    testWidgets('the inner screen of a Galaxy Z Fold8 Ultra keeps one pane', (
       tester,
     ) async {
-      // About 740 x 822 dp (2256 x 2504 px, 422 ppi).
+      // About 740 x 822 dp (2256 x 2504 px, 422 ppi): under 840 either way.
+      // Without a fold feature; a separating fold still splits at the fold.
       await expectPanes(
         tester,
         device: 'Z Fold8 Ultra',
         platform: TargetPlatform.android,
         portrait: const Size(740, 822),
-        split: true,
+        split: false,
       );
     });
 
-    testWidgets('the inner screen of an iPhone Duo shows two panes', (
+    testWidgets('the inner screen of an iPhone Duo shows two panes sideways', (
       tester,
     ) async {
       // About 640 x 904 pt, from the leaked 1920 x 2713 px at 3x.
@@ -549,31 +555,37 @@ void main() {
         device: 'iPhone Duo',
         platform: TargetPlatform.iOS,
         portrait: const Size(640, 904),
-        split: true,
+        split: false,
+        landscapeSplit: true,
       );
       await expectPanes(
         tester,
         device: 'iPhone Duo, smaller leak',
         platform: TargetPlatform.iOS,
         portrait: const Size(626, 890),
-        split: true,
+        split: false,
+        landscapeSplit: true,
       );
     });
 
-    testWidgets('a tablet shows two panes on Android and iOS', (tester) async {
+    testWidgets('a tablet shows two panes sideways on Android and iOS', (
+      tester,
+    ) async {
       await expectPanes(
         tester,
         device: 'tablet',
         platform: TargetPlatform.android,
         portrait: const Size(800, 1280),
-        split: true,
+        split: false,
+        landscapeSplit: true,
       );
       await expectPanes(
         tester,
         device: 'iPad',
         platform: TargetPlatform.iOS,
         portrait: const Size(820, 1180),
-        split: true,
+        split: false,
+        landscapeSplit: true,
       );
     });
 
@@ -693,8 +705,8 @@ void main() {
     test('canSplit needs the width and the short side', () {
       const handheld = FoldableBreakpoints.handheld();
 
-      expect(handheld.canSplit(600, const Size(600, 800)), isTrue);
-      expect(handheld.canSplit(599, const Size(599, 800)), isFalse);
+      expect(handheld.canSplit(840, const Size(840, 800)), isTrue);
+      expect(handheld.canSplit(839, const Size(839, 800)), isFalse);
       expect(handheld.canSplit(900, const Size(900, 599)), isFalse);
       // A scaffold inside a bigger window still needs its own width.
       expect(handheld.canSplit(500, const Size(900, 900)), isFalse);
@@ -706,16 +718,16 @@ void main() {
 
     test('copyWith, equality and toString', () {
       const base = FoldableBreakpoints.handheld();
-      final changed = base.copyWith(split: 840);
+      final changed = base.copyWith(split: 700);
 
-      expect(changed.split, 840);
+      expect(changed.split, 700);
       expect(changed.splitMinShortestSide, base.splitMinShortestSide);
       expect(changed.rail, base.rail);
       expect(changed.wideRail, base.wideRail);
       expect(changed, isNot(base));
-      expect(changed.copyWith(split: 600), base);
+      expect(changed.copyWith(split: 840), base);
       expect(changed.hashCode, isNot(base.hashCode));
-      expect(base.toString(), contains('split: 600'));
+      expect(base.toString(), contains('split: 840'));
     });
   });
 
@@ -1438,7 +1450,10 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(platform: TargetPlatform.linux),
-          home: const FoldableScaffold(body: Text('body'), extendBody: true),
+          home: const FoldableScaffold(
+            body: Text('body'),
+            extendBody: const FoldableExtendBody.all(),
+          ),
         ),
       );
       await tester.pumpAndSettle();

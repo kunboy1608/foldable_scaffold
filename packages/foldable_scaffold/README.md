@@ -105,7 +105,7 @@ and iOS (also in a mobile browser) are *handheld*, everything else is *desktop*.
 | --- | --- | --- |
 | < 600 | one pane, `bottomNavigationBar` | one pane, `bottomNavigationBar` |
 | 600 and above | `primaryNavigation` on the start side | `primaryNavigation` on the start side |
-| two panes | from 600, if the window is at least 600 on its **short** side | from 1200 |
+| two panes | from 840, if the window is at least 600 on its **short** side | from 1200 |
 
 ### Where the navigation goes
 
@@ -359,20 +359,22 @@ The fold or hinge coordinates stay in physical window coordinates
 still puts one pane on each side with the hinge area in the middle.
 
 On a handheld, body and secondary body are shown side by side, with a draggable
-divider, on the inner screen of a foldable (a Galaxy Z Fold, an unfolded iPhone
-Fold) and on a tablet. A phone keeps one pane in either orientation: it is never
-more than about 480 on its short side. A narrow window, such as half a tablet in
-multi-window, keeps one pane too.
+divider, from 840 wide (the *expanded* window class of Material 3): below that
+each pane would be under about 420, too narrow to be useful. The inner screen of
+a foldable and a tablet split when they are 840 wide, which is usually held
+sideways, and at a separating fold whatever their width. A phone keeps one pane
+in either orientation: it is never more than about 480 on its short side. A
+narrow window, such as half a tablet in multi-window, keeps one pane too.
 
 | Device | Window (logical size) | Panes |
 | --- | --- | --- |
 | Phone | 360 x 800 to 440 x 956, also sideways | one |
 | Galaxy Z Fold8, folded | about 411 x 960 | one |
-| Galaxy Z Fold8, open | about 635 x 841 | two |
-| Galaxy Z Fold8 Ultra, open | about 740 x 822 | two |
+| Galaxy Z Fold8, open | about 635 x 841 | one upright, two sideways |
+| Galaxy Z Fold8 Ultra, open | about 740 x 822 | one (two at a separating fold) |
 | iPhone Duo, outer display (closed) | 466 x 678, or 678 x 466 rotated | one (the navigation on the side) |
-| iPhone Duo, inner display, open | 951 x 669, or 669 x 951 rotated | two |
-| Tablet | 800 x 1280 | two |
+| iPhone Duo, inner display, open | 951 x 669, or 669 x 951 rotated | two at 951 wide; at 669 only at a separating fold |
+| Tablet | 800 x 1280 | one upright, two sideways |
 | Desktop window | 1200 and wider | two |
 
 The sizes of the Galaxy Z Fold devices are worked out from their published pixel
@@ -411,14 +413,30 @@ The panes get the `MediaQuery` that the `Scaffold` makes for its body, so a
 
 | | `MediaQuery.padding.bottom` in a pane |
 | --- | --- |
-| `bottomNavigationBar` on screen, `extendBody: true` | the height of the bar: the pane runs under it, pad the end of the content |
-| `bottomNavigationBar` on screen, `extendBody: false` (the default) | 0: the pane ends above the bar |
+| `bottomNavigationBar` on screen, `extendBody: FoldableExtendBody(bottom: true)` | the height of the bar: the pane runs under it, pad the end of the content |
+| `bottomNavigationBar` on screen, `bottom: false` (the default) | 0: the pane ends above the bar |
 | no bar on screen (the rail replaces it, or no bar) | the system inset |
 
 The top inset is taken by the app bar (`appBar`), and the start-side inset
 (the left one in LTR, the right one in RTL)
 by the rail. With the keyboard open the body is resized, and the panes see no
 `viewInsets`, so a `Scaffold` in a pane does not shrink a second time.
+
+`extendBody` is set per physical edge with a `FoldableExtendBody`; every edge
+defaults to false:
+
+```dart
+// Under the bottom bar only; a rail keeps its own column.
+extendBody: const FoldableExtendBody(bottom: true),
+// Under a rail on the left only (the left edge in RTL too).
+extendBody: const FoldableExtendBody(left: true),
+// Under every navigation.
+extendBody: const FoldableExtendBody.all(),
+```
+
+With `left` or `right`, the pane next to a rail on that edge runs under it to
+the edge of the scaffold, and its `MediaQuery.padding` on that side is the width
+of the rail. A navigation above the panes is never extended under.
 
 ## Resizing the panes
 
@@ -580,7 +598,8 @@ claims. Without a `restorationId` nothing is restored, as before.
 `drawerDragStartBehavior`, `drawerScrimColor`, `drawerEdgeDragWidth`,
 `drawerEnableOpenDragGesture`, `endDrawerEnableOpenDragGesture` and
 `restorationId` and `drawerBarrierDismissible` go to the underlying `Scaffold`, with the same names and
-defaults as `Scaffold` (so `extendBody` defaults to `false`). They span the
+defaults as `Scaffold`. `extendBody` is a `FoldableExtendBody` (per edge, all
+false by default) rather than a `bool`. They span the
 whole scaffold, rail and both panes.
 
 Two slots are not forwarded because `FoldableScaffold` manages them itself:

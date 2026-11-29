@@ -50,7 +50,9 @@ Future<List<_Sample>> _close(
         builder: (context, setState) {
           setOpen = setState;
           return FoldableScaffold(
-            extendBody: extendBody,
+            extendBody: extendBody
+                ? const FoldableExtendBody.all()
+                : FoldableExtendBody.none,
             breakpoints: const FoldableBreakpoints(split: 840),
             navigationPlacement: rail == null
                 ? (info) => const FoldableNavigationPlacement.none()

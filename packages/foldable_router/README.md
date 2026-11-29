@@ -64,6 +64,8 @@ final router = FoldableRouter(
   },
   notFoundBuilder: (context, uri) => NotFoundPage(uri: uri),
   pendingBuilder: (context) => const SplashPage(), // optional
+  // Optional: keep SplashPage until the app knows enough to navigate.
+  ready: (context) => context.read<SessionStore>().restore(),
 );
 
 void main() => runApp(MaterialApp.router(routerConfig: router.routerConfig));
@@ -586,6 +588,14 @@ or pop pages through the key: the page stack belongs to the router.
   See [Redirects and context](#redirects-and-context).
 - While redirects are pending the current page stays on screen and
   `router.isNavigating` is `true`. On first launch `pendingBuilder` is shown.
+- **`ready`** holds the first navigation until the app says it is ready
+  (restoring the session of the user, reading settings, a minimum splash time,
+  any condition of the app), so `pendingBuilder` stays on screen until then.
+  It is called once, with the `Router`'s context, when the first navigation
+  starts; that navigation, a deep link and any navigation started meanwhile
+  wait for it, then run their redirects, which see the state it waited for.
+  An error it throws is reported to `FlutterError.reportError` and the launch
+  goes on (handle failures inside it).
 - **Latest navigation wins**: a navigation that is still pending when a newer
   one starts is discarded.
 - If a `redirect` throws, the navigation is cancelled, the stack is unchanged

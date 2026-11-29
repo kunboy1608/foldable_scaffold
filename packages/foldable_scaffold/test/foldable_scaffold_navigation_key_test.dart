@@ -64,7 +64,9 @@ void main() {
           // One scaffold per tab, as foldable_router builds them.
           key: ValueKey(tab),
           navigationKey: navigationKey,
-          extendBody: extendBody,
+          extendBody: extendBody
+              ? const FoldableExtendBody.all()
+              : FoldableExtendBody.none,
           navigationPlacement: (_) =>
               FoldableNavigationPlacement(edge, extent: 80),
           navigationBuilder: (context, placement, constraints, padding) =>

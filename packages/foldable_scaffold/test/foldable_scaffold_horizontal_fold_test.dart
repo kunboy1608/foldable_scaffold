@@ -111,7 +111,9 @@ Future<void> _pump(
         controller: controller,
         followFold: followFold,
         minBodySize: minBodySize,
-        extendBody: extendBody,
+        extendBody: extendBody
+            ? const FoldableExtendBody.all()
+            : FoldableExtendBody.none,
         paneAnimationDuration: paneAnimationDuration,
         appBar: appBar ? AppBar(title: const Text('title')) : null,
         navigationPlacement: (_) => switch (nav) {

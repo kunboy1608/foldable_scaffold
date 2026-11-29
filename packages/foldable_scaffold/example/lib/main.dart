@@ -154,7 +154,7 @@ class _ScaffoldExampleState extends State<ScaffoldExample> {
   bool _composing = false;
   final _options = _Options();
 
-  /// Phone rules show two panes from 600 wide, which a desktop window with a
+  /// Phone rules show two panes from 840 wide, which a desktop window with a
   /// simulated flat fold needs to be seen.
   bool _handheldRules = false;
 
@@ -599,7 +599,7 @@ class _FoldMenu extends StatelessWidget {
         CheckedPopupMenuItem<Object>(
           value: !handheldRules,
           checked: handheldRules,
-          child: const Text('Phone and tablet rules (two panes from 600)'),
+          child: const Text('Phone and tablet rules (two panes from 840)'),
         ),
       ],
     );

@@ -36,7 +36,7 @@ class _ExtendBodyShell extends FoldableShellRoute {
     return FoldableScaffold(
       key: ValueKey<int>(panes.branchIndex),
       navigationKey: _navigationKey,
-      extendBody: true,
+      extendBody: const FoldableExtendBody.all(),
       breakpoints: const FoldableBreakpoints(split: double.infinity),
       navigationBuilder: (context, placement, constraints, padding) {
         if (placement.isSide) {

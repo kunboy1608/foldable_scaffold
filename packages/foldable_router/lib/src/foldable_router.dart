@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -19,6 +21,10 @@ typedef FoldableRouteFactory = FoldableRoute Function(FoldableParams params);
 /// Builds the page shown for a location that matches no route.
 typedef FoldableNotFoundBuilder =
     Widget Function(BuildContext context, Uri uri);
+
+/// Completes when the app is ready for its first navigation; see
+/// [FoldableRouter.ready].
+typedef FoldableReadyCallback = FutureOr<void> Function(BuildContext context);
 
 /// A Navigation 2.0 router whose destinations are [FoldableRoute] instances.
 ///
@@ -58,6 +64,7 @@ class FoldableRouter implements Listenable {
     required this.routes,
     required this.notFoundBuilder,
     this.pendingBuilder,
+    this.ready,
     this.pageTransitions,
     this.maxRedirects = 5,
   }) : assert(maxRedirects >= 0);
@@ -75,9 +82,40 @@ class FoldableRouter implements Listenable {
   /// Builds the page for a location that matches no entry of [routes].
   final FoldableNotFoundBuilder notFoundBuilder;
 
-  /// Builds what is shown on first launch while the first redirect is
-  /// pending. Defaults to an empty box.
+  /// Builds what is shown on first launch until the first navigation is
+  /// committed: while [ready] has not completed, then while the redirects of
+  /// the first route run. Defaults to an empty box.
   final WidgetBuilder? pendingBuilder;
+
+  /// Holds the first navigation until the app says it is ready, so
+  /// [pendingBuilder] stays on screen as long as the app needs: restoring the
+  /// session of the user, reading the settings, a minimum time for a splash
+  /// screen, or any other condition of the app.
+  ///
+  /// It is called once, when the first navigation starts (the launch route or
+  /// the deep link), with the context of the `Router` widget, which sees the
+  /// providers above the app. The first navigation and every navigation
+  /// started before it completes wait for it; then their redirects run, so
+  /// they see the state it waited for. The latest of them wins, as usual.
+  /// Once it has completed it is never called again.
+  ///
+  /// ```dart
+  /// FoldableRouter(
+  ///   // ...
+  ///   pendingBuilder: (context) => const SplashScreen(),
+  ///   ready: (context) => context
+  ///       .read<AuthBloc>()
+  ///       .stream
+  ///       .firstWhere((state) => state.status != AuthStatus.unknown),
+  /// );
+  /// ```
+  ///
+  /// An error it throws is reported to [FlutterError.reportError] and the
+  /// navigation goes on, so the app does not stay on [pendingBuilder]: handle
+  /// a failure inside it (and let a redirect send the user where it should).
+  ///
+  /// Null (the default) starts the first navigation at once.
+  final FoldableReadyCallback? ready;
 
   /// Chooses the [PageTransitionsBuilder] that animates pages, given the
   /// context of the route.
