@@ -649,9 +649,17 @@ void main() {
       ]);
       final Rect left = frameRect(tester, 'primary-frame');
       final Rect right = frameRect(tester, 'secondary-frame');
-      // B moved to the right, A back on the left, one frame after the pop.
-      expect(tester.getRect(find.byKey(const Key('page users'))), left);
-      expect(tester.getRect(find.byKey(const Key('page user-7'))), right);
+      // B moved to the right, A back in the left pane, one frame after the
+      // pop. A is laid out in the left frame and slides into place with the
+      // pop (both panes animate together), so only its size is exact yet.
+      final Rect a = tester.getRect(find.byKey(const Key('page users')));
+      expect(a.size, left.size);
+      expect(a.top, left.top);
+      expect(a.left, lessThan(left.left));
+      // B, under the leaving page, slides back from its parallax offset.
+      final Rect b = tester.getRect(find.byKey(const Key('page user-7')));
+      expect(b.size, right.size);
+      expect(b.top, right.top);
       // C is still on screen above the right pane, animating away.
       final Finder leaving = find.byKey(
         const Key('page deep'),
@@ -662,6 +670,8 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('page deep')), findsNothing);
+      expect(tester.getRect(find.byKey(const Key('page users'))), left);
+      expect(tester.getRect(find.byKey(const Key('page user-7'))), right);
     });
   });
 

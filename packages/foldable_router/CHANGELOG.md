@@ -9,6 +9,14 @@ New:
   navigation, a deep link (an unknown one included) and the navigations
   started meanwhile wait for it, then run their redirects. An error it throws
   is reported and the launch goes on.
+* Two-pane tabs animate both panes when the page of the left pane changes:
+  pushing a page on two pages or more slides the old right page into the
+  left pane over the old left page, while the new page enters the right pane;
+  popping the top page off three pages or more brings the page below back
+  into the left pane as the top page leaves the right one. Both panes follow
+  the transition of the top page (one animation, no duplicate). Opening or
+  closing the right pane, replacing the top page, popping several pages at
+  once and back gestures keep their current behavior.
 
 Fixed:
 

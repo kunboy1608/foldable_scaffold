@@ -242,6 +242,18 @@ class PaneMetrics {
     }
   }
 
+  /// The left-pane change animating right now in a two-pane tab, if any
+  /// (see [PaneMotion]). Set and cleared by the router.
+  final ValueNotifier<PaneMotion?> motion = ValueNotifier<PaneMotion?>(null);
+
+  /// The pages of the branch stack, bottom first, as of the last pane
+  /// assignment: the router compares them with the next stack to tell a
+  /// push or a pop of the top page.
+  List<PaneEntryRef> lastStack = const <PaneEntryRef>[];
+
+  /// Whether the tab had two panes at the last pane assignment.
+  bool lastTwoPane = false;
+
   /// The pane where the last pointer-down landed, consumed by the next
   /// user-triggered `Navigator.maybePop` (see `FoldableRouter` documentation
   /// about the back buttons).
@@ -303,6 +315,8 @@ class PaneMetrics {
   void dispose() {
     twoPane.dispose();
     signals.dispose();
+    motion.value?.cancel();
+    motion.dispose();
     _area = null;
     _disposed = true;
   }
@@ -351,6 +365,110 @@ class PaneMetrics {
   /// Xóa thông tin pane khi tab không còn layout bên trong (`null` từ
   /// `buildPanes`).
   void resetScaffoldSignals() => publishScaffold(PaneSignals.none);
+}
+
+/// What a page does while the left pane of a two-pane tab changes page (see
+/// [PaneMotion]).
+enum PaneMotionRole {
+  /// The page arrives in the left pane: the page that was on the right when
+  /// another page is pushed. It plays its enter transition on
+  /// [PaneMotion.drive] inside the left pane.
+  enter,
+
+  /// The page under the change: the page that was on the left when a page is
+  /// pushed (covered by the page that arrives), and both pages that are left
+  /// when the top page pops (uncovered). It plays its outgoing transition on
+  /// [PaneMotion.drive] and stays drawn in its pane until the change is over,
+  /// even when it is deeper than the second page.
+  below,
+}
+
+/// A change of the page of the left pane in a two-pane tab, animated in both
+/// panes at once.
+///
+/// When a page is pushed on top of a stack of two or more pages (or the top
+/// page pops off a stack of three or more), the page of the left pane changes
+/// too. Without a motion that page would jump: only the top page has a
+/// transition of its own. A motion gives the pages of the left pane the
+/// transition of the top page instead, so both panes slide together:
+///
+/// * Push `[A, B]` → `[A, B, C]`: C enters the right pane (its own
+///   transition), B enters the left pane over A ([PaneMotionRole.enter]), A
+///   gives way under it ([PaneMotionRole.below]).
+/// * Pop `[A, B, C]` → `[A, B]`: C leaves the right pane (its own
+///   transition) uncovering B, and A comes back in the left pane (both
+///   [PaneMotionRole.below]). B moves panes: it is only drawn in its new one.
+///
+/// [drive] is the secondary animation of the page right below the top page
+/// (B in both examples), which the navigator links to the transition of the
+/// top page — the transition is shared, never duplicated. The motion ends
+/// when that animation stops.
+class PaneMotion {
+  /// Creates a motion and starts watching [drive]. Only the router builds
+  /// instances.
+  PaneMotion({
+    required this.isPush,
+    required this.drive,
+    required Map<PaneEntryRef, PaneMotionRole> roles,
+    required VoidCallback onEnd,
+  }) : _roleOf = roles,
+       _whenDone = onEnd {
+    drive.addStatusListener(_onStatus);
+    _sawAnimating = drive.isAnimating;
+    // A transition that never starts (no duration, a route that does not
+    // animate) ends the motion after the frame that set it up.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_done) return;
+      if (drive.isAnimating) {
+        _sawAnimating = true;
+      } else {
+        _finish();
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  /// Whether a page was pushed (otherwise the top page popped).
+  final bool isPush;
+
+  /// The animation both panes follow (see the class documentation).
+  final Animation<double> drive;
+
+  final Map<PaneEntryRef, PaneMotionRole> _roleOf;
+  final VoidCallback _whenDone;
+  bool _sawAnimating = false;
+  bool _done = false;
+
+  /// What [entry] does during this motion, or `null` when it is not part of
+  /// it.
+  PaneMotionRole? roleOf(PaneEntryRef entry) => _done ? null : _roleOf[entry];
+
+  /// Whether the motion is over (or was replaced).
+  bool get isDone => _done;
+
+  void _onStatus(AnimationStatus status) {
+    if (_done) return;
+    if (status.isAnimating) {
+      _sawAnimating = true;
+    } else if (_sawAnimating) {
+      _finish();
+    }
+  }
+
+  void _finish() {
+    if (_done) return;
+    _detach();
+    _whenDone();
+  }
+
+  /// Stops watching [drive] without notifying: the motion was replaced.
+  void _detach() {
+    _done = true;
+    drive.removeStatusListener(_onStatus);
+  }
+
+  /// Stops the motion without notifying (the router replaces or drops it).
+  void cancel() => _detach();
 }
 
 /// The frame a page of a one-pane tab is drawn in when the tab has a layout
@@ -1083,13 +1201,19 @@ class PanePageView extends StatelessWidget {
           entry.position,
           metrics.twoPane,
           metrics.signals,
+          metrics.motion,
         ]),
         // The same key whatever wraps the content (see _wrapPaneEnvironment).
         child: KeyedSubtree(key: entry.contentKey, child: content),
         builder: (BuildContext context, Widget? content) {
           final bool twoPane = metrics.twoPane.value;
+          // A page under a left-pane change stays drawn until it is over
+          // (see PaneMotion).
           final bool hidden =
-              twoPane && !entry.paneFrozen && entry.position.value > 1;
+              twoPane &&
+              !entry.paneFrozen &&
+              entry.position.value > 1 &&
+              metrics.motion.value?.roleOf(entry) != PaneMotionRole.below;
           return Listener(
             behavior: HitTestBehavior.opaque,
             onPointerDown: (PointerDownEvent event) =>
@@ -1321,6 +1445,11 @@ class _RenderPaneSlot extends RenderShiftedBox {
           : FoldablePane.primary;
     }
     if (position == 1) return FoldablePane.primary;
+    // The left page of a stack a page was just pushed on stays in the left
+    // pane, under the page that arrives, until the change is over.
+    if (metrics.motion.value?.roleOf(entry) == PaneMotionRole.below) {
+      return FoldablePane.primary;
+    }
     return null;
   }
 

@@ -317,21 +317,42 @@ Future<List<Screenshot>> framesAfter(
   return shots;
 }
 
+/// The pixels of [area] rounded outwards: a pixel partly inside is inside.
+Rect _outerPixels(Rect area) => Rect.fromLTRB(
+  area.left.floorToDouble(),
+  area.top.floorToDouble(),
+  area.right.ceilToDouble(),
+  area.bottom.ceilToDouble(),
+);
+
 /// Every frame produced by [act] must keep every pixel outside the right pane
 /// of the two-pane tab identical to the settled image.
+///
+/// With [allowPrimary], the left frame may change too: a change of the left
+/// page (a push on two pages or more, a pop on three or more) slides both
+/// panes. Everything outside the two frames (gutter, chrome) must still stay
+/// identical.
 Future<void> expectOutsideSecondaryStable(
   WidgetTester tester,
   Future<void> Function() act, {
   required String scenario,
+  bool allowPrimary = false,
 }) async {
   final Rect area = frameRect(tester, 'secondary-area');
+  final Rect? primary = allowPrimary
+      ? _outerPixels(frameRect(tester, 'primary-frame'))
+      : null;
   final List<Screenshot> frames = await framesAfter(tester, act);
   await tester.pumpAndSettle();
   final Screenshot settled = await capture(tester);
   var worst = 0;
   var worstFrame = -1;
   for (var i = 0; i < frames.length; i++) {
-    final int d = outsideDiff(frames[i], settled, area);
+    // The left frame lies fully outside the right area, so its own
+    // differences can be taken out of the count.
+    final int d =
+        outsideDiff(frames[i], settled, area) -
+        (primary == null ? 0 : frames[i].diff(settled, region: primary));
     if (d > worst) {
       worst = d;
       worstFrame = i;
@@ -478,8 +499,8 @@ void main() {
   );
 
   testWidgets(
-    'T4 pop in two panes: remaining pages sit right on the first frame and '
-    'the settled image matches a direct build of the target stack',
+    'T4 pop in two panes: the left pane slides with the pop and the settled '
+    'image matches a direct build of the target stack',
     (tester) async {
       setSize(tester, 1400, 900);
       // Direct image of the target stack [shell, list, a-1].
@@ -499,11 +520,12 @@ void main() {
       router.pop();
       await tester.pump();
       final Screenshot firstFrame = await capture(tester);
-      // The left pane is already the direct target's left pane.
+      // The page coming back on the left slides in with the pop: it is not
+      // yet in place on the first frame.
       expect(
         firstFrame.diff(direct, region: left),
-        0,
-        reason: 'the left pane must not move on the first frame after pop',
+        greaterThan(0),
+        reason: 'the left pane must animate with the pop',
       );
 
       await tester.pumpAndSettle();
@@ -537,8 +559,8 @@ void main() {
       final Screenshot firstFrame = await capture(tester);
       expect(
         firstFrame.diff(direct, region: left),
-        0,
-        reason: 'the left pane must not move on the first frame after close',
+        greaterThan(0),
+        reason: 'the left pane must animate with the close',
       );
 
       await tester.pumpAndSettle();
@@ -700,7 +722,7 @@ void main() {
   );
 
   testWidgets(
-    'P4 [A,B] -> [A,B,C] never paints outside the right pane',
+    'P4 [A,B] -> [A,B,C] never paints outside the two panes',
     (tester) async {
       setSize(tester, 1400, 900);
       final router = await pumpApp(tester);
@@ -710,13 +732,14 @@ void main() {
         tester,
         () => router.open(const ASubRoute(id: '42')),
         scenario: '[A,B] -> [A,B,C]',
+        allowPrimary: true,
       );
     },
     variant: panePlatforms,
   );
 
   testWidgets(
-    'P5 [A,B,C] -> pop to [A,B] never paints outside the right pane',
+    'P5 [A,B,C] -> pop to [A,B] never paints outside the two panes',
     (tester) async {
       setSize(tester, 1400, 900);
       final router = await pumpApp(tester);
@@ -727,7 +750,132 @@ void main() {
         tester,
         () async => router.pop(),
         scenario: '[A,B,C] -> [A,B]',
+        allowPrimary: true,
       );
+    },
+    variant: panePlatforms,
+  );
+
+  // -------------------------------------------------------------------------
+  // A change of the left page slides both panes together (PaneMotion).
+  // -------------------------------------------------------------------------
+
+  /// The settled image of a two-pane app built straight on [routes].
+  Future<Screenshot> directImage(
+    WidgetTester tester,
+    List<FoldableShellChildRoute> routes,
+  ) async {
+    final router = await pumpApp(tester);
+    for (final route in routes) {
+      await router.open(route);
+    }
+    await tester.pumpAndSettle();
+    return capture(tester);
+  }
+
+  testWidgets(
+    'M1 push on two pages slides the left pane with the right one',
+    (tester) async {
+      setSize(tester, 1400, 900);
+      final Screenshot direct = await directImage(tester, const [
+        ASubRoute(id: '42'),
+      ]);
+
+      final router = await pumpApp(tester);
+      await router.open(const AItemRoute(id: '1'));
+      await tester.pumpAndSettle();
+      final Rect left = _outerPixels(frameRect(tester, 'primary-frame'));
+      final Screenshot before = await capture(tester);
+
+      await router.open(const ASubRoute(id: '42'));
+      await tester.pump();
+      // The old left page stays drawn under the page arriving on the left.
+      expect(find.byKey(const Key('page a-list')), findsOneWidget);
+      final List<Screenshot> frames = <Screenshot>[await capture(tester)];
+      while (tester.binding.hasScheduledFrame && frames.length < 60) {
+        await tester.pump(const Duration(milliseconds: 16));
+        frames.add(await capture(tester));
+      }
+      await tester.pumpAndSettle();
+      final Screenshot settled = await capture(tester);
+
+      // Some frame of the left pane is neither the old nor the new page:
+      // the left pane animates instead of jumping.
+      final bool animated = frames.any(
+        (Screenshot frame) =>
+            frame.diff(before, region: left) > 0 &&
+            frame.diff(settled, region: left) > 0,
+      );
+      expect(animated, isTrue, reason: 'the left pane must animate');
+      // Once settled, the page under the push is hidden again and the image
+      // is the one of a direct build.
+      expect(find.byKey(const Key('page a-list')), findsNothing);
+      expect(settled.diff(direct), 0, reason: 'push must settle exactly');
+    },
+    variant: panePlatforms,
+  );
+
+  testWidgets(
+    'M2 push then pop on two panes settles exactly, twice in a row',
+    (tester) async {
+      setSize(tester, 1400, 900);
+      final Screenshot two = await directImage(tester, const [
+        AItemRoute(id: '1'),
+      ]);
+      final Screenshot three = await directImage(tester, const [
+        ASubRoute(id: '42'),
+      ]);
+
+      final router = await pumpApp(tester);
+      await router.open(const AItemRoute(id: '1'));
+      await tester.pumpAndSettle();
+      for (var round = 0; round < 2; round++) {
+        await router.open(const ASubRoute(id: '42'));
+        await tester.pumpAndSettle();
+        expect(
+          (await capture(tester)).diff(three),
+          0,
+          reason: 'push of round $round must settle exactly',
+        );
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(
+          (await capture(tester)).diff(two),
+          0,
+          reason: 'pop of round $round must settle exactly',
+        );
+      }
+    },
+    variant: panePlatforms,
+  );
+
+  testWidgets(
+    'M3 a pop that interrupts a push settles exactly',
+    (tester) async {
+      setSize(tester, 1400, 900);
+      final Screenshot two = await directImage(tester, const [
+        AItemRoute(id: '1'),
+      ]);
+      final Screenshot three = await directImage(tester, const [
+        ASubRoute(id: '42'),
+      ]);
+
+      final router = await pumpApp(tester);
+      await router.open(const AItemRoute(id: '1'));
+      await tester.pumpAndSettle();
+
+      await router.open(const ASubRoute(id: '42'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('page a-42')), findsNothing);
+      expect((await capture(tester)).diff(two), 0);
+
+      // The next push is not affected by the interrupted one.
+      await router.open(const ASubRoute(id: '42'));
+      await tester.pumpAndSettle();
+      expect((await capture(tester)).diff(three), 0);
     },
     variant: panePlatforms,
   );

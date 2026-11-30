@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:material_ui/material_ui.dart';
 import 'package:foldable_core/foldable_core.dart';
@@ -432,21 +433,33 @@ class _BranchPageRoute<T> extends PageRoute<T> with FoldablePageRouteMixin<T> {
     // Listening to the mode here makes the widget rebuild itself the moment
     // the mode changes: the below page jumps to the identity transform in the
     // very frame it becomes visible, never drawn shifted.
+    //
+    // The exception is a change of the left page (see PaneMotion): the pages
+    // of the left pane then follow the transition of the top page, so both
+    // panes slide together. The page arriving on the left plays its enter
+    // transition, the pages under the change their outgoing one.
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[
         page.entry.position,
         _metrics.twoPane,
+        _metrics.motion,
       ]),
       child: child,
       builder: (BuildContext context, Widget? child) {
-        final Widget transitioned = pageTransitionsResolver(context)
-            .buildTransitions<T>(
-              this,
-              context,
-              animation,
-              _holdsParallax() ? kAlwaysDismissedAnimation : secondaryAnimation,
-              child!,
-            );
+        final PaneMotion? motion = _metrics.motion.value;
+        final PaneMotionRole? role = motion?.roleOf(page.entry);
+        final bool held = _holdsParallax();
+        _enter.parent = role == PaneMotionRole.enter
+            ? motion!.drive
+            : animation;
+        _exit.parent = switch (role) {
+          PaneMotionRole.enter => kAlwaysDismissedAnimation,
+          PaneMotionRole.below => motion!.drive,
+          null => held ? kAlwaysDismissedAnimation : secondaryAnimation,
+        };
+        final Widget transitioned = pageTransitionsResolver(
+          context,
+        ).buildTransitions<T>(this, context, _enter, _exit, child!);
         return PaneSlot(
           metrics: _metrics,
           entry: page.entry,
@@ -456,6 +469,20 @@ class _BranchPageRoute<T> extends PageRoute<T> with FoldablePageRouteMixin<T> {
       },
     );
   }
+
+  /// The animations handed to the transition builder, always the same
+  /// objects: only what they follow changes (the route's own animations, the
+  /// transition of the top page during a left-pane change, or nothing while
+  /// the parallax is held).
+  ///
+  /// Handing the builder another animation object instead would leave stale
+  /// state in transitions that keep the animation they were built with: a
+  /// `DualTransitionBuilder` (fade-forwards, predictive back) only refreshes
+  /// its reverse animation when the *status* changes, so swapping two
+  /// completed animations keeps it on the old one — the page would then
+  /// follow an animation it no longer belongs to, and settle shifted.
+  final ProxyAnimation _enter = ProxyAnimation();
+  final ProxyAnimation _exit = ProxyAnimation(kAlwaysDismissedAnimation);
 
   /// Whether the outgoing (parallax) transition of this page is off: always
   /// in a two-pane tab, and in a one-pane tab until the secondary animation
@@ -1680,6 +1707,7 @@ class FoldableRouterDelegate extends RouterDelegate<Uri> with ChangeNotifier {
       final List<_Entry>? stack = shell.branchStacks[i];
       if (stack == null) continue;
       final bool twoPane = shell.panes[i].twoPane.value;
+      _refreshPaneMotion(shell.panes[i], stack, twoPane);
       final int length = stack.length;
       for (var j = 0; j < length; j++) {
         final _Entry entry = stack[j];
@@ -1705,6 +1733,112 @@ class FoldableRouterDelegate extends RouterDelegate<Uri> with ChangeNotifier {
       entry.frozenHidden = twoPane && entry.position.value > 1;
     }
     shell.knownEntries = live;
+  }
+
+  /// Starts, keeps or drops the left-pane change of a branch (see
+  /// [PaneMotion]) for its new [stack].
+  ///
+  /// A motion starts only when the tab has two panes before and after the
+  /// change, exactly one page was pushed on top of two or more, or popped off
+  /// three or more, and no back gesture drives the pop (the page under the
+  /// finger already moved with the gesture: a motion would make it jump).
+  /// Any other change of the stack — opening or closing the right pane,
+  /// replacing the top page, several pages at once — drops a running motion
+  /// and keeps the current behavior.
+  void _refreshPaneMotion(
+    PaneMetrics metrics,
+    List<_Entry> stack,
+    bool twoPane,
+  ) {
+    final List<PaneEntryRef> previous = metrics.lastStack;
+    final bool wasTwoPane = metrics.lastTwoPane;
+    final bool stackChanged = !_sameEntries(previous, stack);
+    metrics
+      ..lastStack = List<PaneEntryRef>.of(stack)
+      ..lastTwoPane = twoPane;
+    final PaneMotion? running = metrics.motion.value;
+    if (!stackChanged) {
+      // Same stack (the area built again): a mode change ends the motion.
+      if (running != null && !twoPane) _setPaneMotion(metrics, null);
+      return;
+    }
+    PaneMotion? next;
+    final int length = stack.length;
+    if (twoPane && wasTwoPane) {
+      final bool push =
+          length >= 3 &&
+          previous.length == length - 1 &&
+          _sameEntries(previous, stack.sublist(0, length - 1));
+      final bool pop =
+          length >= 2 &&
+          previous.length == length + 1 &&
+          _sameEntries(previous.sublist(0, length), stack);
+      // The page right below the top page: its secondary animation is the
+      // transition of the top page (pushed, or popping off it).
+      final _Entry? pivot = push
+          ? stack[length - 2]
+          : pop
+          ? stack.last
+          : null;
+      final Route<Object?>? route = pivot?.navigatorRoute;
+      if (pivot != null &&
+          route is _BranchPageRoute<Object?> &&
+          route.secondaryAnimation != null &&
+          !(route.navigator?.userGestureInProgress ?? false)) {
+        next = PaneMotion(
+          isPush: push,
+          drive: route.secondaryAnimation!,
+          roles: push
+              ? <PaneEntryRef, PaneMotionRole>{
+                  pivot: PaneMotionRole.enter,
+                  stack[length - 3]: PaneMotionRole.below,
+                }
+              : <PaneEntryRef, PaneMotionRole>{
+                  pivot: PaneMotionRole.below,
+                  stack[length - 2]: PaneMotionRole.below,
+                },
+          onEnd: () => _endPaneMotion(metrics),
+        );
+      }
+    }
+    _setPaneMotion(metrics, next);
+  }
+
+  static bool _sameEntries(List<PaneEntryRef> a, List<PaneEntryRef> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i])) return false;
+    }
+    return true;
+  }
+
+  void _setPaneMotion(PaneMetrics metrics, PaneMotion? motion) {
+    final PaneMotion? old = metrics.motion.value;
+    if (identical(old, motion)) return;
+    old?.cancel();
+    metrics.motion.value = motion;
+  }
+
+  /// The transition of a left-pane change stopped: the pages go back to their
+  /// usual panes (the page under a push hides).
+  void _endPaneMotion(PaneMetrics metrics) {
+    void clear() {
+      if (_disposed) return;
+      final PaneMotion? motion = metrics.motion.value;
+      if (motion != null && motion.isDone) metrics.motion.value = null;
+    }
+
+    // Usually a tick of the transition (before the frame builds). If the
+    // animation stopped while a frame builds (a navigator swapped it), the
+    // pages pick the change up after that frame instead: at its end the
+    // motion looks the same as without it.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => clear());
+      WidgetsBinding.instance.ensureVisualUpdate();
+    } else {
+      clear();
+    }
   }
 
   /// The pane a page at [position] from the top of a stack of [length] pages
