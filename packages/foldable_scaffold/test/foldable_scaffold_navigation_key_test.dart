@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 /// A navigation that records its State objects and the indexes it was given.
 class _Nav extends StatefulWidget {
@@ -60,21 +61,23 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData(platform: TargetPlatform.linux),
-        home: FoldableScaffold(
-          // One scaffold per tab, as foldable_router builds them.
-          key: ValueKey(tab),
-          navigationKey: navigationKey,
-          extendBody: extendBody
-              ? const FoldableExtendBody.all()
-              : FoldableExtendBody.none,
-          navigationPlacement: (_) =>
-              FoldableNavigationPlacement(edge, extent: 80),
-          navigationBuilder: (context, placement, constraints, padding) =>
-              SizedBox(
-                height: placement.isSide ? null : 80,
-                child: _Nav(index: tab, log: log),
-              ),
-          body: Text('body $tab'),
+        home: TestBreakpoints(
+          child: FoldableScaffold(
+            // One scaffold per tab, as foldable_router builds them.
+            key: ValueKey(tab),
+            navigationKey: navigationKey,
+            extendBody: extendBody
+                ? const FoldableExtendBody.all()
+                : FoldableExtendBody.none,
+            navigationPlacement: (_) =>
+                FoldableNavigationPlacement(edge, extent: 80),
+            navigationBuilder: (context, placement, constraints, padding) =>
+                SizedBox(
+                  height: placement.isSide ? null : 80,
+                  child: _Nav(index: tab, log: log),
+                ),
+            body: Text('body $tab'),
+          ),
         ),
       ),
     );
@@ -208,17 +211,22 @@ void main() {
         addTearDown(tester.view.reset);
         final key = withKey ? GlobalKey() : null;
         Widget tab(int index) => MaterialApp(
-          home: FoldableScaffold(
-            key: ValueKey(index),
-            navigationKey: key,
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: index,
-              destinations: const [
-                NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
-                NavigationDestination(icon: Icon(Icons.person), label: 'Users'),
-              ],
+          home: TestBreakpoints(
+            child: FoldableScaffold(
+              key: ValueKey(index),
+              navigationKey: key,
+              bottomNavigationBar: NavigationBar(
+                selectedIndex: index,
+                destinations: const [
+                  NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
+                  NavigationDestination(
+                    icon: Icon(Icons.person),
+                    label: 'Users',
+                  ),
+                ],
+              ),
+              body: Text('tab $index'),
             ),
-            body: Text('tab $index'),
           ),
         );
         await tester.pumpWidget(tab(0));

@@ -4,6 +4,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 const _destinations = [
   NavigationDestination(icon: Icon(Icons.inbox), label: 'Inbox'),
@@ -49,35 +50,37 @@ Future<List<_Sample>> _close(
       home: StatefulBuilder(
         builder: (context, setState) {
           setOpen = setState;
-          return FoldableScaffold(
-            extendBody: extendBody
-                ? const FoldableExtendBody.all()
-                : FoldableExtendBody.none,
+          return TestBreakpoints(
             breakpoints: const FoldableBreakpoints(split: 840),
-            navigationPlacement: rail == null
-                ? (info) => const FoldableNavigationPlacement.none()
-                : (info) => FoldableNavigationPlacement(rail),
-            navigationBuilder: (context, placement, constraints, padding) =>
-                NavigationRail(
-                  selectedIndex: 0,
-                  destinations: [
-                    for (final destination in _destinations)
-                      NavigationRailDestination(
-                        icon: destination.icon,
-                        label: Text(destination.label),
-                      ),
-                  ],
-                ),
-            body: Builder(
-              builder: (context) {
-                bodyPadding = MediaQuery.paddingOf(context);
-                return const SizedBox.expand(key: Key('body'));
-              },
+            child: FoldableScaffold(
+              extendBody: extendBody
+                  ? const FoldableExtendBody.all()
+                  : FoldableExtendBody.none,
+              navigationPlacement: rail == null
+                  ? (info) => const FoldableNavigationPlacement.none()
+                  : (info) => FoldableNavigationPlacement(rail),
+              navigationBuilder: (context, placement, constraints, padding) =>
+                  NavigationRail(
+                    selectedIndex: 0,
+                    destinations: [
+                      for (final destination in _destinations)
+                        NavigationRailDestination(
+                          icon: destination.icon,
+                          label: Text(destination.label),
+                        ),
+                    ],
+                  ),
+              body: Builder(
+                builder: (context) {
+                  bodyPadding = MediaQuery.paddingOf(context);
+                  return const SizedBox.expand(key: Key('body'));
+                },
+              ),
+              secondaryBody: close == _Close.remove && !open
+                  ? null
+                  : const SizedBox.expand(key: Key('secondary')),
+              hasSecondaryBody: close == _Close.flag ? open : null,
             ),
-            secondaryBody: close == _Close.remove && !open
-                ? null
-                : const SizedBox.expand(key: Key('secondary')),
-            hasSecondaryBody: close == _Close.flag ? open : null,
           );
         },
       ),
@@ -223,13 +226,15 @@ void main() {
     tester.view.physicalSize = const Size(600, 800);
     addTearDown(tester.view.reset);
     Widget scaffold({required bool withSecondary}) => MaterialApp(
-      home: FoldableScaffold(
+      home: TestBreakpoints(
         breakpoints: const FoldableBreakpoints(split: 840),
-        focusOnPrimaryBody: true,
-        body: const SizedBox.expand(key: Key('body')),
-        secondaryBody: withSecondary
-            ? const SizedBox.expand(key: Key('secondary'))
-            : null,
+        child: FoldableScaffold(
+          focusOnPrimaryBody: true,
+          body: const SizedBox.expand(key: Key('body')),
+          secondaryBody: withSecondary
+              ? const SizedBox.expand(key: Key('secondary'))
+              : null,
+        ),
       ),
     );
     await tester.pumpWidget(scaffold(withSecondary: true));

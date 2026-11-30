@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 /// Sets the window of the test to exactly [size].
 void setSize(WidgetTester tester, Size size) {
@@ -28,11 +29,13 @@ Future<void> pumpScaffold(
   await tester.pumpWidget(
     MaterialApp(
       theme: ThemeData(platform: TargetPlatform.linux),
-      home: FoldableScaffold(
-        focusOnPrimaryBody: focusOnPrimaryBody,
-        hasSecondaryBody: hasSecondaryBody,
-        body: body ?? const Text('body'),
-        secondaryBody: secondaryBody ?? const Text('secondary'),
+      home: TestBreakpoints(
+        child: FoldableScaffold(
+          focusOnPrimaryBody: focusOnPrimaryBody,
+          hasSecondaryBody: hasSecondaryBody,
+          body: body ?? const Text('body'),
+          secondaryBody: secondaryBody ?? const Text('secondary'),
+        ),
       ),
     ),
   );
@@ -337,14 +340,16 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: ThemeData(platform: TargetPlatform.linux),
-            home: FoldableScaffold(
-              body: GestureDetector(
-                key: const Key('sliding-gesture'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => tapped = true,
-                child: const SizedBox.expand(),
+            home: TestBreakpoints(
+              child: FoldableScaffold(
+                body: GestureDetector(
+                  key: const Key('sliding-gesture'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => tapped = true,
+                  child: const SizedBox.expand(),
+                ),
+                secondaryBody: const Text('secondary'),
               ),
-              secondaryBody: const Text('secondary'),
             ),
           ),
         );
@@ -373,17 +378,19 @@ void main() {
     Widget app({required bool hasSecondaryBody}) {
       return MaterialApp(
         theme: ThemeData(platform: TargetPlatform.linux),
-        home: FoldableScaffold(
-          hasSecondaryBody: hasSecondaryBody,
-          body: const StateProbe(
-            key: Key('body-probe'),
-            labelKey: Key('body-label'),
-            countKey: Key('body-count'),
-          ),
-          secondaryBody: const StateProbe(
-            key: Key('secondary-probe'),
-            labelKey: Key('secondary-label'),
-            countKey: Key('secondary-count'),
+        home: TestBreakpoints(
+          child: FoldableScaffold(
+            hasSecondaryBody: hasSecondaryBody,
+            body: const StateProbe(
+              key: Key('body-probe'),
+              labelKey: Key('body-label'),
+              countKey: Key('body-count'),
+            ),
+            secondaryBody: const StateProbe(
+              key: Key('secondary-probe'),
+              labelKey: Key('secondary-label'),
+              countKey: Key('secondary-count'),
+            ),
           ),
         ),
       );

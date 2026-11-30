@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:foldable_scaffold/src/foldable_scaffold_layout.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 DisplayFeature _cutout(double l, double t, double r, double b) {
   return DisplayFeature(
@@ -250,55 +251,59 @@ void main() {
             textDirection: direction,
             child: FoldableVerticalBarScope(
               edge: verticalBar,
-              child: FoldableScaffold(
-                avoidCutouts: avoidCutouts,
-                appBar: AppBar(title: const Text('title')),
-                navigationPlacement: placement == null
-                    ? null
-                    : (_) => placement,
-                navigationBuilder: (context, p, constraints, insets) {
-                  seenPadding = insets;
-                  seenConstraints = constraints;
-                  if (!p.isSide) return const SizedBox(height: 40);
-                  if (rail) {
-                    return NavigationRail(
-                      selectedIndex: 0,
-                      minWidth: constraints.maxWidth < 72
-                          ? constraints.maxWidth
-                          : 72,
-                      groupAlignment: switch (p.alignment) {
-                        FoldableNavigationAlignment.start => -1.0,
-                        FoldableNavigationAlignment.center => 0.0,
-                        FoldableNavigationAlignment.end => 1.0,
-                      },
-                      destinations: const [
-                        NavigationRailDestination(
-                          icon: Icon(Icons.inbox, key: first),
-                          label: Text('Inbox'),
+              child: TestBreakpoints(
+                child: FoldableScaffold(
+                  avoidCutouts: avoidCutouts,
+                  appBar: AppBar(title: const Text('title')),
+                  navigationPlacement: placement == null
+                      ? null
+                      : (_) => placement,
+                  navigationBuilder: (context, p, constraints, insets) {
+                    seenPadding = insets;
+                    seenConstraints = constraints;
+                    if (!p.isSide) return const SizedBox(height: 40);
+                    if (rail) {
+                      return NavigationRail(
+                        selectedIndex: 0,
+                        minWidth: constraints.maxWidth < 72
+                            ? constraints.maxWidth
+                            : 72,
+                        groupAlignment: switch (p.alignment) {
+                          FoldableNavigationAlignment.start => -1.0,
+                          FoldableNavigationAlignment.center => 0.0,
+                          FoldableNavigationAlignment.end => 1.0,
+                        },
+                        destinations: const [
+                          NavigationRailDestination(
+                            icon: Icon(Icons.inbox, key: first),
+                            label: Text('Inbox'),
+                          ),
+                          NavigationRailDestination(
+                            icon: Icon(Icons.send),
+                            label: Text('Sent'),
+                          ),
+                          NavigationRailDestination(
+                            icon: Icon(Icons.star, key: last),
+                            label: Text('Starred'),
+                          ),
+                        ],
+                      );
+                    }
+                    // First at the top, last at the bottom, whatever the room.
+                    return Column(
+                      children: const [
+                        Center(
+                          child: SizedBox(key: first, width: 24, height: 24),
                         ),
-                        NavigationRailDestination(
-                          icon: Icon(Icons.send),
-                          label: Text('Sent'),
-                        ),
-                        NavigationRailDestination(
-                          icon: Icon(Icons.star, key: last),
-                          label: Text('Starred'),
+                        Spacer(),
+                        Center(
+                          child: SizedBox(key: last, width: 24, height: 24),
                         ),
                       ],
                     );
-                  }
-                  // First at the top, last at the bottom, whatever the room.
-                  return Column(
-                    children: const [
-                      Center(
-                        child: SizedBox(key: first, width: 24, height: 24),
-                      ),
-                      Spacer(),
-                      Center(child: SizedBox(key: last, width: 24, height: 24)),
-                    ],
-                  );
-                },
-                body: const SizedBox.expand(key: body),
+                  },
+                  body: const SizedBox.expand(key: body),
+                ),
               ),
             ),
           ),

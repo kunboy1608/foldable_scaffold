@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 /// The insets a pane sees.
 class _Insets {
@@ -35,30 +36,32 @@ Future<void> _pump(
   await tester.pumpWidget(
     MaterialApp(
       theme: ThemeData(platform: TargetPlatform.linux),
-      home: FoldableScaffold(
-        extendBody: extendBody
-            ? const FoldableExtendBody.all()
-            : FoldableExtendBody.none,
-        hasSecondaryBody: secondary != null,
-        appBar: withAppBar ? AppBar(title: const Text('title')) : null,
-        primaryNavigation: withNavigation ? const SizedBox.expand() : null,
-        bottomNavigationBar: withBottomNavigation
-            ? const SizedBox(height: 80)
-            : null,
-        bodyBuilder: (context, _) {
-          body
-            ..padding = MediaQuery.paddingOf(context)
-            ..viewInsets = MediaQuery.viewInsetsOf(context);
-          return const SizedBox.expand();
-        },
-        secondaryBodyBuilder: secondary == null
-            ? null
-            : (context, _) {
-                secondary
-                  ..padding = MediaQuery.paddingOf(context)
-                  ..viewInsets = MediaQuery.viewInsetsOf(context);
-                return const SizedBox.expand();
-              },
+      home: TestBreakpoints(
+        child: FoldableScaffold(
+          extendBody: extendBody
+              ? const FoldableExtendBody.all()
+              : FoldableExtendBody.none,
+          hasSecondaryBody: secondary != null,
+          appBar: withAppBar ? AppBar(title: const Text('title')) : null,
+          primaryNavigation: withNavigation ? const SizedBox.expand() : null,
+          bottomNavigationBar: withBottomNavigation
+              ? const SizedBox(height: 80)
+              : null,
+          bodyBuilder: (context, _) {
+            body
+              ..padding = MediaQuery.paddingOf(context)
+              ..viewInsets = MediaQuery.viewInsetsOf(context);
+            return const SizedBox.expand();
+          },
+          secondaryBodyBuilder: secondary == null
+              ? null
+              : (context, _) {
+                  secondary
+                    ..padding = MediaQuery.paddingOf(context)
+                    ..viewInsets = MediaQuery.viewInsetsOf(context);
+                  return const SizedBox.expand();
+                },
+        ),
       ),
     ),
   );
@@ -90,17 +93,19 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(platform: TargetPlatform.linux),
-          home: FoldableScaffold(
-            hasSecondaryBody: false,
-            appBar: null,
-            primaryNavigation: const SizedBox.expand(),
-            bottomNavigationBar: const SizedBox(height: 80),
-            bodyBuilder: (context, _) {
-              body
-                ..padding = MediaQuery.paddingOf(context)
-                ..viewInsets = MediaQuery.viewInsetsOf(context);
-              return const SizedBox.expand();
-            },
+          home: TestBreakpoints(
+            child: FoldableScaffold(
+              hasSecondaryBody: false,
+              appBar: null,
+              primaryNavigation: const SizedBox.expand(),
+              bottomNavigationBar: const SizedBox(height: 80),
+              bodyBuilder: (context, _) {
+                body
+                  ..padding = MediaQuery.paddingOf(context)
+                  ..viewInsets = MediaQuery.viewInsetsOf(context);
+                return const SizedBox.expand();
+              },
+            ),
           ),
         ),
       );

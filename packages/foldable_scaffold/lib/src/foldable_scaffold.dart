@@ -22,8 +22,9 @@ import 'foldable_scaffold_theme.dart';
 /// you: `FoldableNavigator` in `foldable_router` puts a page stack in them,
 /// but any two widgets work.
 ///
-/// Layout, by available width (the numbers are [breakpoints], shown here for a
-/// desktop; see [FoldableBreakpoints] for handhelds):
+/// Layout, by available width (the numbers are the [FoldableBreakpoints] of the
+/// closest [FoldableBreakpointsScope], shown here for a desktop; see
+/// [FoldableBreakpoints] for handhelds):
 ///
 /// * Below 600: one pane at a time, no navigation rail.
 /// * From 600: the primary navigation is shown sideways, one pane at a time.
@@ -144,7 +145,6 @@ class FoldableScaffold extends StatefulWidget {
     this.extendBody = FoldableExtendBody.none,
     this.extendBodyBehindAppBar = false,
     this.focusOnPrimaryBody = false,
-    this.breakpoints,
     this.followFold = true,
     this.avoidCutouts = true,
     this.minWidthNavigation = 72.0,
@@ -416,29 +416,22 @@ class FoldableScaffold extends StatefulWidget {
   /// single-pane layout.
   final bool focusOnPrimaryBody;
 
-  /// The widths at which the layout changes.
-  ///
-  /// Defaults to [FoldableBreakpoints.forPlatform] for the platform of the
-  /// closest [Theme]: two panes on the inner screen of a foldable or on a
-  /// tablet for Android and iOS, from a window 1200 wide elsewhere.
-  final FoldableBreakpoints? breakpoints;
-
   /// Whether the panes follow a fold or hinge of the device ([FoldableFold],
   /// from `MediaQuery.displayFeatures`).
   ///
   /// * A **vertical** fold that separates the screen (a hinge, or a fold that is
   ///   half open) gets one pane on each side, and the hinge area between them
   ///   stays empty. The divider cannot be dragged. This applies even where
-  ///   [breakpoints] would show one pane, provided each side is at least
+  ///   the breakpoints would show one pane, provided each side is at least
   ///   [minBodySize] wide.
   /// * A **horizontal** fold that separates the screen stacks the panes: the
   ///   body above it and the secondary body below it, with the hinge area
-  ///   between them empty and not draggable, even where [breakpoints] would
+  ///   between them empty and not draggable, even where the breakpoints would
   ///   show one pane. It needs a secondary body to show, and each half at least
   ///   [minBodySize] *tall* ([minBodySize] is the minimum height as well as the
   ///   minimum width); otherwise the usual rules apply.
   /// * A flat vertical fold is only a crease: the divider starts on it, and can
-  ///   be dragged away. Two panes still need [breakpoints] to say so. A flat
+  ///   be dragged away. Two panes still need the breakpoints to say so. A flat
   ///   horizontal fold is ignored, like a cutout: the width alone decides.
   ///
   /// With several folds, the first one of `displayFeatures` that applies wins
@@ -1222,9 +1215,9 @@ class _FoldableScaffoldState extends State<FoldableScaffold>
       widget.paneAnimationDuration,
     );
 
-    final breakpoints =
-        widget.breakpoints ??
-        FoldableBreakpoints.forPlatform(Theme.of(context).platform);
+    // The widths come from the app, through the scope, so the code around the
+    // scaffold reads the same ones.
+    final breakpoints = FoldableBreakpointsScope.of(context);
     // The window, not the scaffold, tells a phone held sideways (wide but
     // short) from a foldable or a tablet.
     final windowSize = MediaQuery.sizeOf(context);

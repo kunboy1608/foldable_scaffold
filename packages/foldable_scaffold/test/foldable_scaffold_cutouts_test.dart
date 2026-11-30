@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:foldable_scaffold/src/foldable_scaffold_layout.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 DisplayFeature _cutout(double l, double t, double r, double b) {
   return DisplayFeature(
@@ -284,16 +285,20 @@ void main() {
           theme: ThemeData(platform: TargetPlatform.iOS),
           home: Padding(
             padding: around,
-            child: FoldableScaffold(
-              avoidCutouts: avoidCutouts,
-              extendBodyBehindAppBar: extendBehind,
-              appBar: withAppBar && !appBarBuilder ? appBar() : null,
-              appBarBuilder: withAppBar && appBarBuilder
-                  ? (context, constraints) => appBar()
-                  : null,
-              navigationPlacement: placement == null ? null : (_) => placement,
-              navigationBuilder: placement == null ? null : rail,
-              body: const Text('body'),
+            child: TestBreakpoints(
+              child: FoldableScaffold(
+                avoidCutouts: avoidCutouts,
+                extendBodyBehindAppBar: extendBehind,
+                appBar: withAppBar && !appBarBuilder ? appBar() : null,
+                appBarBuilder: withAppBar && appBarBuilder
+                    ? (context, constraints) => appBar()
+                    : null,
+                navigationPlacement: placement == null
+                    ? null
+                    : (_) => placement,
+                navigationBuilder: placement == null ? null : rail,
+                body: const Text('body'),
+              ),
             ),
           ),
         ),
@@ -487,13 +492,15 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: FoldableScaffold(
-            navigationPlacement: (_) => FoldableNavigationPlacement.right(),
-            navigationBuilder: (context, placement, constraints, padding) {
-              seen = padding;
-              return const SizedBox.expand();
-            },
-            body: const SizedBox.expand(),
+          home: TestBreakpoints(
+            child: FoldableScaffold(
+              navigationPlacement: (_) => FoldableNavigationPlacement.right(),
+              navigationBuilder: (context, placement, constraints, padding) {
+                seen = padding;
+                return const SizedBox.expand();
+              },
+              body: const SizedBox.expand(),
+            ),
           ),
         ),
       );

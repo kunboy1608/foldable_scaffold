@@ -12,6 +12,7 @@ import 'package:foldable_scaffold/src/foldable_navigation_overlay.dart'
     show NavigationOverPanes;
 import 'package:foldable_scaffold/src/foldable_scaffold_layout.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 const _destinations = [
   NavigationDestination(icon: Icon(Icons.inbox), label: 'Inbox'),
@@ -60,15 +61,17 @@ void main() {
           theme: ThemeData(platform: TargetPlatform.android),
           home: Stack(
             children: [
-              FoldableScaffold(
-                extendBody: extendBody
-                    ? const FoldableExtendBody.all()
-                    : FoldableExtendBody.none,
-                body: const SizedBox.expand(),
-                bottomNavigationBar: NavigationBar(
-                  selectedIndex: 0,
-                  onDestinationSelected: (i) => taps.add('navigation $i'),
-                  destinations: _destinations,
+              TestBreakpoints(
+                child: FoldableScaffold(
+                  extendBody: extendBody
+                      ? const FoldableExtendBody.all()
+                      : FoldableExtendBody.none,
+                  body: const SizedBox.expand(),
+                  bottomNavigationBar: NavigationBar(
+                    selectedIndex: 0,
+                    onDestinationSelected: (i) => taps.add('navigation $i'),
+                    destinations: _destinations,
+                  ),
                 ),
               ),
               // What foldable_router does: a page drawn over the whole layout
@@ -122,12 +125,14 @@ void main() {
       final seen = _Seen();
       await tester.pumpWidget(
         MaterialApp(
-          home: FoldableScaffold(
-            extendBody: const FoldableExtendBody.all(),
-            body: _pane('body', seen),
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: 0,
-              destinations: _destinations,
+          home: TestBreakpoints(
+            child: FoldableScaffold(
+              extendBody: const FoldableExtendBody.all(),
+              body: _pane('body', seen),
+              bottomNavigationBar: NavigationBar(
+                selectedIndex: 0,
+                destinations: _destinations,
+              ),
             ),
           ),
         ),
@@ -160,16 +165,18 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           // Above the Navigator, so there is no Overlay.
-          builder: (context, _) => FoldableScaffold(
-            extendBody: const FoldableExtendBody.all(),
-            body: const SizedBox.expand(),
-            bottomNavigationBar: GestureDetector(
-              onTap: () => taps.add('navigation'),
-              child: const SizedBox(
-                key: Key('bar'),
-                width: double.infinity,
-                height: 80,
-                child: ColoredBox(color: Color(0xFF0000FF)),
+          builder: (context, _) => TestBreakpoints(
+            child: FoldableScaffold(
+              extendBody: const FoldableExtendBody.all(),
+              body: const SizedBox.expand(),
+              bottomNavigationBar: GestureDetector(
+                onTap: () => taps.add('navigation'),
+                child: const SizedBox(
+                  key: Key('bar'),
+                  width: double.infinity,
+                  height: 80,
+                  child: ColoredBox(color: Color(0xFF0000FF)),
+                ),
               ),
             ),
           ),
@@ -194,29 +201,32 @@ void main() {
           home: StatefulBuilder(
             builder: (context, set) {
               setState = set;
-              return FoldableScaffold(
-                extendBody: const FoldableExtendBody.all(),
-                navigationPlacement: (_) => FoldableNavigationPlacement(edge),
-                navigationBuilder: (context, placement, constraints, padding) =>
-                    placement.isSide
-                    ? NavigationRail(
-                        selectedIndex: 0,
-                        destinations: const [
-                          NavigationRailDestination(
-                            icon: Icon(Icons.inbox),
-                            label: Text('Inbox'),
-                          ),
-                          NavigationRailDestination(
-                            icon: Icon(Icons.send),
-                            label: Text('Sent'),
-                          ),
-                        ],
-                      )
-                    : NavigationBar(
-                        selectedIndex: 0,
-                        destinations: _destinations,
-                      ),
-                body: const SizedBox.expand(),
+              return TestBreakpoints(
+                child: FoldableScaffold(
+                  extendBody: const FoldableExtendBody.all(),
+                  navigationPlacement: (_) => FoldableNavigationPlacement(edge),
+                  navigationBuilder:
+                      (context, placement, constraints, padding) =>
+                          placement.isSide
+                          ? NavigationRail(
+                              selectedIndex: 0,
+                              destinations: const [
+                                NavigationRailDestination(
+                                  icon: Icon(Icons.inbox),
+                                  label: Text('Inbox'),
+                                ),
+                                NavigationRailDestination(
+                                  icon: Icon(Icons.send),
+                                  label: Text('Sent'),
+                                ),
+                              ],
+                            )
+                          : NavigationBar(
+                              selectedIndex: 0,
+                              destinations: _destinations,
+                            ),
+                  body: const SizedBox.expand(),
+                ),
               );
             },
           ),
@@ -251,13 +261,15 @@ void main() {
           home: StatefulBuilder(
             builder: (context, set) {
               setState = set;
-              return FoldableScaffold(
-                extendBody: extendBody
-                    ? const FoldableExtendBody.all()
-                    : FoldableExtendBody.none,
-                primaryNavigation: const SizedBox.expand(),
-                bottomNavigationBar: const SizedBox(height: 80),
-                body: const SizedBox.expand(),
+              return TestBreakpoints(
+                child: FoldableScaffold(
+                  extendBody: extendBody
+                      ? const FoldableExtendBody.all()
+                      : FoldableExtendBody.none,
+                  primaryNavigation: const SizedBox.expand(),
+                  bottomNavigationBar: const SizedBox(height: 80),
+                  body: const SizedBox.expand(),
+                ),
               );
             },
           ),
@@ -295,30 +307,32 @@ void main() {
           theme: ThemeData(platform: TargetPlatform.linux),
           home: Directionality(
             textDirection: textDirection,
-            child: FoldableScaffold(
-              extendBody:
-                  edges ??
-                  (extendBody
-                      ? const FoldableExtendBody.all()
-                      : FoldableExtendBody.none),
-              navigationPlacement: (_) =>
-                  FoldableNavigationPlacement(edge, extent: 80),
-              primaryNavigation: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => taps?.add('rail'),
-                child: const ColoredBox(
-                  key: Key('rail'),
-                  color: Color(0xFF0000FF),
-                  child: SizedBox.expand(),
+            child: TestBreakpoints(
+              child: FoldableScaffold(
+                extendBody:
+                    edges ??
+                    (extendBody
+                        ? const FoldableExtendBody.all()
+                        : FoldableExtendBody.none),
+                navigationPlacement: (_) =>
+                    FoldableNavigationPlacement(edge, extent: 80),
+                primaryNavigation: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => taps?.add('rail'),
+                  child: const ColoredBox(
+                    key: Key('rail'),
+                    color: Color(0xFF0000FF),
+                    child: SizedBox.expand(),
+                  ),
                 ),
+                body: GestureDetector(
+                  onTap: () => taps?.add('body'),
+                  child: _pane('body', body),
+                ),
+                secondaryBody: secondary
+                    ? _pane('secondary', secondaryBody)
+                    : null,
               ),
-              body: GestureDetector(
-                onTap: () => taps?.add('body'),
-                child: _pane('body', body),
-              ),
-              secondaryBody: secondary
-                  ? _pane('secondary', secondaryBody)
-                  : null,
             ),
           ),
         ),
@@ -538,17 +552,19 @@ void main() {
           home: StatefulBuilder(
             builder: (context, set) {
               setState = set;
-              return FoldableScaffold(
-                extendBody: const FoldableExtendBody.all(),
-                navigationPlacement: (_) =>
-                    FoldableNavigationPlacement(edge, extent: 80),
-                primaryNavigation: const ColoredBox(
-                  key: Key('rail'),
-                  color: Color(0xFF0000FF),
-                  child: SizedBox.expand(),
+              return TestBreakpoints(
+                child: FoldableScaffold(
+                  extendBody: const FoldableExtendBody.all(),
+                  navigationPlacement: (_) =>
+                      FoldableNavigationPlacement(edge, extent: 80),
+                  primaryNavigation: const ColoredBox(
+                    key: Key('rail'),
+                    color: Color(0xFF0000FF),
+                    child: SizedBox.expand(),
+                  ),
+                  bottomNavigationBar: const SizedBox(height: 80),
+                  body: _pane('body', seen),
                 ),
-                bottomNavigationBar: const SizedBox(height: 80),
-                body: _pane('body', seen),
               );
             },
           ),
@@ -593,12 +609,14 @@ void main() {
             theme: ThemeData(platform: TargetPlatform.iOS),
             home: FoldableVerticalBarScope(
               edge: FoldableNavigationEdge.end,
-              child: FoldableScaffold(
-                extendBody: extendBody
-                    ? const FoldableExtendBody.all()
-                    : FoldableExtendBody.none,
-                primaryNavigation: const SizedBox.expand(),
-                body: _pane('body', seen),
+              child: TestBreakpoints(
+                child: FoldableScaffold(
+                  extendBody: extendBody
+                      ? const FoldableExtendBody.all()
+                      : FoldableExtendBody.none,
+                  primaryNavigation: const SizedBox.expand(),
+                  body: _pane('body', seen),
+                ),
               ),
             ),
           ),
@@ -714,10 +732,12 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
-          home: FoldableScaffold(
-            extendBody: edges,
-            bottomNavigationBar: NavigationBar(destinations: _destinations),
-            body: const SizedBox.expand(key: Key('body')),
+          home: TestBreakpoints(
+            child: FoldableScaffold(
+              extendBody: edges,
+              bottomNavigationBar: NavigationBar(destinations: _destinations),
+              body: const SizedBox.expand(key: Key('body')),
+            ),
           ),
         ),
       );

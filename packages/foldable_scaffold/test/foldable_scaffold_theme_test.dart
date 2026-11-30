@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 final _themeData = ThemeData(platform: TargetPlatform.linux);
 
@@ -28,11 +29,13 @@ Future<void> _pump(
       theme: _themeData.copyWith(
         extensions: [if (inherited != null) inherited],
       ),
-      home: FoldableScaffold(
-        theme: theme,
-        dividerBuilder: dividerBuilder,
-        body: const Text('body'),
-        secondaryBody: const Text('secondary'),
+      home: TestBreakpoints(
+        child: FoldableScaffold(
+          theme: theme,
+          dividerBuilder: dividerBuilder,
+          body: const Text('body'),
+          secondaryBody: const Text('secondary'),
+        ),
       ),
     ),
   );
@@ -346,9 +349,11 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: appTheme,
-          home: const FoldableScaffold(
-            body: Text('body'),
-            secondaryBody: Text('secondary'),
+          home: const TestBreakpoints(
+            child: FoldableScaffold(
+              body: Text('body'),
+              secondaryBody: Text('secondary'),
+            ),
           ),
         ),
       );

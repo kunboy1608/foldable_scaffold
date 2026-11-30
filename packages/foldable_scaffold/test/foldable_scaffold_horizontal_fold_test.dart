@@ -5,6 +5,7 @@ import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:foldable_scaffold/src/foldable_scaffold_layout.dart'
     show PaneGeometry;
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 const _window = Size(800, 1200);
 
@@ -107,39 +108,41 @@ Future<void> _pump(
       theme: ThemeData(platform: TargetPlatform.linux),
       builder: (context, child) =>
           Directionality(textDirection: textDirection, child: child!),
-      home: FoldableScaffold(
-        controller: controller,
-        followFold: followFold,
-        minBodySize: minBodySize,
-        extendBody: extendBody
-            ? const FoldableExtendBody.all()
-            : FoldableExtendBody.none,
-        paneAnimationDuration: paneAnimationDuration,
-        appBar: appBar ? AppBar(title: const Text('title')) : null,
-        navigationPlacement: (_) => switch (nav) {
-          _Nav.none => const FoldableNavigationPlacement.none(),
-          _Nav.top => const FoldableNavigationPlacement.top(),
-          _Nav.bottom => const FoldableNavigationPlacement.bottom(),
-        },
-        navigationBuilder: (context, placement, constraints, padding) =>
-            SizedBox(
-              height: nav == _Nav.top ? 70 : 60,
-              child: Text('nav ${placement.edge.name}'),
-            ),
-        bodyBuilder: (context, constraints) {
-          bodyInsets
-            ?..padding = MediaQuery.paddingOf(context)
-            ..constraints = constraints.biggest;
-          return const _Counter(label: 'body');
-        },
-        secondaryBodyBuilder: secondary
-            ? (context, constraints) {
-                secondaryInsets
-                  ?..padding = MediaQuery.paddingOf(context)
-                  ..constraints = constraints.biggest;
-                return const _Counter(label: 'secondary');
-              }
-            : null,
+      home: TestBreakpoints(
+        child: FoldableScaffold(
+          controller: controller,
+          followFold: followFold,
+          minBodySize: minBodySize,
+          extendBody: extendBody
+              ? const FoldableExtendBody.all()
+              : FoldableExtendBody.none,
+          paneAnimationDuration: paneAnimationDuration,
+          appBar: appBar ? AppBar(title: const Text('title')) : null,
+          navigationPlacement: (_) => switch (nav) {
+            _Nav.none => const FoldableNavigationPlacement.none(),
+            _Nav.top => const FoldableNavigationPlacement.top(),
+            _Nav.bottom => const FoldableNavigationPlacement.bottom(),
+          },
+          navigationBuilder: (context, placement, constraints, padding) =>
+              SizedBox(
+                height: nav == _Nav.top ? 70 : 60,
+                child: Text('nav ${placement.edge.name}'),
+              ),
+          bodyBuilder: (context, constraints) {
+            bodyInsets
+              ?..padding = MediaQuery.paddingOf(context)
+              ..constraints = constraints.biggest;
+            return const _Counter(label: 'body');
+          },
+          secondaryBodyBuilder: secondary
+              ? (context, constraints) {
+                  secondaryInsets
+                    ?..padding = MediaQuery.paddingOf(context)
+                    ..constraints = constraints.biggest;
+                  return const _Counter(label: 'secondary');
+                }
+              : null,
+        ),
       ),
     ),
   );
@@ -316,9 +319,11 @@ void main() {
             children: [
               const SizedBox(height: 100),
               Expanded(
-                child: FoldableScaffold(
-                  body: const Text('body'),
-                  secondaryBody: const Text('secondary'),
+                child: TestBreakpoints(
+                  child: FoldableScaffold(
+                    body: const Text('body'),
+                    secondaryBody: const Text('secondary'),
+                  ),
                 ),
               ),
             ],
@@ -599,15 +604,17 @@ void main() {
 
       Widget build(bool withNav) => MaterialApp(
         theme: ThemeData(platform: TargetPlatform.linux),
-        home: FoldableScaffold(
-          appBar: AppBar(title: const Text('title')),
-          navigationPlacement: (_) => withNav
-              ? const FoldableNavigationPlacement.top()
-              : const FoldableNavigationPlacement.none(),
-          navigationBuilder: (context, placement, constraints, padding) =>
-              const SizedBox(height: 70, child: Text('nav')),
-          body: const Text('body'),
-          secondaryBody: const Text('secondary'),
+        home: TestBreakpoints(
+          child: FoldableScaffold(
+            appBar: AppBar(title: const Text('title')),
+            navigationPlacement: (_) => withNav
+                ? const FoldableNavigationPlacement.top()
+                : const FoldableNavigationPlacement.none(),
+            navigationBuilder: (context, placement, constraints, padding) =>
+                const SizedBox(height: 70, child: Text('nav')),
+            body: const Text('body'),
+            secondaryBody: const Text('secondary'),
+          ),
         ),
       );
 
@@ -868,11 +875,13 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(platform: TargetPlatform.linux),
-          home: FoldableScaffold(
-            appBar: AppBar(title: const Text('title')),
-            primaryNavigation: const SizedBox(width: 80, child: Text('rail')),
-            body: const Text('body'),
-            secondaryBody: const Text('secondary'),
+          home: TestBreakpoints(
+            child: FoldableScaffold(
+              appBar: AppBar(title: const Text('title')),
+              primaryNavigation: const SizedBox(width: 80, child: Text('rail')),
+              body: const Text('body'),
+              secondaryBody: const Text('secondary'),
+            ),
           ),
         ),
       );

@@ -4,6 +4,7 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 Finder get _divider => find.byKey(const Key('pane_divider'));
 
@@ -39,15 +40,17 @@ Future<void> _pump(
     MaterialApp(
       restorationScopeId: 'app',
       theme: ThemeData(platform: TargetPlatform.linux),
-      home: FoldableScaffold(
-        controller: controller,
-        restorationId: restorationId,
-        snapWidths: snapWidths,
-        bodyBuilder: (context, constraints) {
-          onController?.call(FoldableScaffold.of(context));
-          return const Text('body');
-        },
-        secondaryBody: secondary ? const Text('secondary') : null,
+      home: TestBreakpoints(
+        child: FoldableScaffold(
+          controller: controller,
+          restorationId: restorationId,
+          snapWidths: snapWidths,
+          bodyBuilder: (context, constraints) {
+            onController?.call(FoldableScaffold.of(context));
+            return const Text('body');
+          },
+          secondaryBody: secondary ? const Text('secondary') : null,
+        ),
       ),
     ),
   );
@@ -350,10 +353,12 @@ void main() {
 
       Widget app(FoldableScaffoldController controller) => MaterialApp(
         theme: ThemeData(platform: TargetPlatform.linux),
-        home: FoldableScaffold(
-          controller: controller,
-          body: const Text('body'),
-          secondaryBody: const Text('secondary'),
+        home: TestBreakpoints(
+          child: FoldableScaffold(
+            controller: controller,
+            body: const Text('body'),
+            secondaryBody: const Text('secondary'),
+          ),
         ),
       );
 

@@ -4,6 +4,7 @@ import 'dart:ui'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 const _navKey = Key('nav');
 
@@ -61,34 +62,36 @@ Future<_Call> _pump(
   addTearDown(tester.view.reset);
 
   final call = _Call();
-  Widget scaffold = FoldableScaffold(
-    key: scaffoldKey,
-    appBar: appBar,
-    navigationPlacement: placement,
-    body: body ?? const Text('body'),
-    secondaryBody: secondary ? const Text('secondary') : null,
-    navigationBuilder: useSlots
-        ? null
-        : (context, p, constraints, padding) {
-            call
-              ..placement = p
-              ..constraints = constraints
-              ..padding = padding;
-            return p.isSide
-                ? SizedBox.expand(key: _navKey, child: Text(p.edge.name))
-                : SizedBox(
-                    key: _navKey,
-                    height: 56,
-                    width: double.infinity,
-                    child: Text(p.edge.name),
-                  );
-          },
-    primaryNavigation: useSlots
-        ? const SizedBox.expand(key: Key('rail'), child: Text('rail'))
-        : null,
-    bottomNavigationBar: useSlots
-        ? const SizedBox(key: Key('bar'), height: 56, child: Text('bar'))
-        : null,
+  Widget scaffold = TestBreakpoints(
+    child: FoldableScaffold(
+      key: scaffoldKey,
+      appBar: appBar,
+      navigationPlacement: placement,
+      body: body ?? const Text('body'),
+      secondaryBody: secondary ? const Text('secondary') : null,
+      navigationBuilder: useSlots
+          ? null
+          : (context, p, constraints, padding) {
+              call
+                ..placement = p
+                ..constraints = constraints
+                ..padding = padding;
+              return p.isSide
+                  ? SizedBox.expand(key: _navKey, child: Text(p.edge.name))
+                  : SizedBox(
+                      key: _navKey,
+                      height: 56,
+                      width: double.infinity,
+                      child: Text(p.edge.name),
+                    );
+            },
+      primaryNavigation: useSlots
+          ? const SizedBox.expand(key: Key('rail'), child: Text('rail'))
+          : null,
+      bottomNavigationBar: useSlots
+          ? const SizedBox(key: Key('bar'), height: 56, child: Text('bar'))
+          : null,
+    ),
   );
   if (verticalBarEdge != null) {
     scaffold = FoldableVerticalBarScope(edge: verticalBarEdge, child: scaffold);
@@ -616,12 +619,14 @@ void main() {
         MaterialApp(
           home: FoldableVerticalBarScope(
             edge: null,
-            child: FoldableScaffold(
-              body: const Text('body'),
-              navigationBuilder: (context, p, constraints, padding) {
-                seen = p;
-                return const SizedBox(height: 56);
-              },
+            child: TestBreakpoints(
+              child: FoldableScaffold(
+                body: const Text('body'),
+                navigationBuilder: (context, p, constraints, padding) {
+                  seen = p;
+                  return const SizedBox(height: 56);
+                },
+              ),
             ),
           ),
         ),
@@ -645,11 +650,17 @@ void main() {
       Widget app(FoldableNavigationEdge? edge) => MaterialApp(
         home: FoldableVerticalBarScope(
           edge: edge,
-          child: FoldableScaffold(
-            body: const Text('body'),
-            navigationBuilder: (context, p, constraints, padding) => p.isSide
-                ? SizedBox.expand(key: _navKey, child: Text(p.edge.name))
-                : SizedBox(key: _navKey, height: 56, child: Text(p.edge.name)),
+          child: TestBreakpoints(
+            child: FoldableScaffold(
+              body: const Text('body'),
+              navigationBuilder: (context, p, constraints, padding) => p.isSide
+                  ? SizedBox.expand(key: _navKey, child: Text(p.edge.name))
+                  : SizedBox(
+                      key: _navKey,
+                      height: 56,
+                      child: Text(p.edge.name),
+                    ),
+            ),
           ),
         ),
       );
@@ -756,9 +767,11 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: FoldableScaffold(
-            body: const Text('body'),
-            navigationBuilder: (context, p, constraints, padding) => null,
+          home: TestBreakpoints(
+            child: FoldableScaffold(
+              body: const Text('body'),
+              navigationBuilder: (context, p, constraints, padding) => null,
+            ),
           ),
         ),
       );
@@ -785,15 +798,17 @@ void main() {
           home: StatefulBuilder(
             builder: (context, setState) {
               setOuter = setState;
-              return FoldableScaffold(
-                navigationPlacement: (_) => placement,
-                body: const _Probe(),
-                navigationBuilder: (context, p, constraints, padding) =>
-                    SizedBox(
-                      key: _navKey,
-                      height: p.isSide ? null : 56,
-                      child: Text(p.edge.name),
-                    ),
+              return TestBreakpoints(
+                child: FoldableScaffold(
+                  navigationPlacement: (_) => placement,
+                  body: const _Probe(),
+                  navigationBuilder: (context, p, constraints, padding) =>
+                      SizedBox(
+                        key: _navKey,
+                        height: p.isSide ? null : 56,
+                        child: Text(p.edge.name),
+                      ),
+                ),
               );
             },
           ),

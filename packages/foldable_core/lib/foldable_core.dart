@@ -3,6 +3,7 @@
 library;
 
 export 'src/foldable_breakpoints.dart';
+export 'src/foldable_breakpoints_scope.dart';
 export 'src/foldable_fold.dart';
 export 'src/foldable_motion.dart';
 export 'src/foldable_pane_layout.dart';

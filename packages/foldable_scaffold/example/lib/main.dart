@@ -217,169 +217,174 @@ class _ScaffoldExampleState extends State<ScaffoldExample> {
             edge:
                 options.verticalBar ??
                 FoldableVerticalBarScope.maybeOf(context),
-            child: FoldableScaffold(
-              controller: _controller,
-              breakpoints: _breakpoints,
-              followFold: options.followFold,
-              focusOnPrimaryBody: options.focusOnPrimaryBody,
-              minBodySize: options.minBodySize,
-              dividerSize: options.dividerSize,
-              snapWidths: options.snap ? _snapWidths : const [],
-              appBar: AppBar(
-                title: Text(_mailboxes[_tab].$2),
-                // The end drawer button below replaces the implied one.
-                automaticallyImplyActions: false,
-                actions: [
-                  const PlatformDebugButton(),
-                  _FoldMenu(
-                    fold: _fold,
-                    handheldRules: _handheldRules,
-                    onFold: (fold) => _update(() => _fold = fold),
-                    onHandheldRules: (value) =>
-                        _update(() => _handheldRules = value),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.restart_alt),
-                    tooltip: 'Reset layout',
-                    onPressed: _controller.resetDivider,
-                  ),
-                  Builder(
-                    builder: (context) => IconButton(
-                      icon: const Icon(Icons.tune),
-                      tooltip: 'Layout options',
-                      onPressed: Scaffold.of(context).openEndDrawer,
+            child: FoldableBreakpointsScope(
+              breakpoints:
+                  _breakpoints ??
+                  FoldableBreakpoints.forPlatform(Theme.of(context).platform),
+              child: FoldableScaffold(
+                controller: _controller,
+                followFold: options.followFold,
+                focusOnPrimaryBody: options.focusOnPrimaryBody,
+                minBodySize: options.minBodySize,
+                dividerSize: options.dividerSize,
+                snapWidths: options.snap ? _snapWidths : const [],
+                appBar: AppBar(
+                  title: Text(_mailboxes[_tab].$2),
+                  // The end drawer button below replaces the implied one.
+                  automaticallyImplyActions: false,
+                  actions: [
+                    const PlatformDebugButton(),
+                    _FoldMenu(
+                      fold: _fold,
+                      handheldRules: _handheldRules,
+                      onFold: (fold) => _update(() => _fold = fold),
+                      onHandheldRules: (value) =>
+                          _update(() => _handheldRules = value),
                     ),
-                  ),
-                ],
-              ),
-              drawer: _MailDrawer(
-                tab: _tab,
-                onTab: (index) => _update(() {
-                  _tab = index;
-                  _message = null;
-                }),
-              ),
-              endDrawer: Drawer(
-                child: _OptionsPanel(options: options, onChanged: _update),
-              ),
-              floatingActionButton: _composing
-                  ? null
-                  : FloatingActionButton.extended(
-                      onPressed: () => _update(() => _composing = true),
-                      icon: const Icon(Icons.edit),
-                      label: const Text('Compose'),
+                    IconButton(
+                      icon: const Icon(Icons.restart_alt),
+                      tooltip: 'Reset layout',
+                      onPressed: _controller.resetDivider,
                     ),
-              bottomSheet: _composing
-                  ? _ComposeSheet(
-                      onDone: () => _update(() => _composing = false),
-                    )
-                  : null,
-              // One builder for every placement: a rail beside the panes, a bar
-              // below them. Try the vertical bar option in the end drawer.
-              navigationBuilder: (context, placement, constraints, padding) {
-                void select(int index) => _update(() {
-                  _tab = index;
-                  _message = null;
-                });
-                if (placement.isSide) {
-                  return NavigationRail(
+                    Builder(
+                      builder: (context) => IconButton(
+                        icon: const Icon(Icons.tune),
+                        tooltip: 'Layout options',
+                        onPressed: Scaffold.of(context).openEndDrawer,
+                      ),
+                    ),
+                  ],
+                ),
+                drawer: _MailDrawer(
+                  tab: _tab,
+                  onTab: (index) => _update(() {
+                    _tab = index;
+                    _message = null;
+                  }),
+                ),
+                endDrawer: Drawer(
+                  child: _OptionsPanel(options: options, onChanged: _update),
+                ),
+                floatingActionButton: _composing
+                    ? null
+                    : FloatingActionButton.extended(
+                        onPressed: () => _update(() => _composing = true),
+                        icon: const Icon(Icons.edit),
+                        label: const Text('Compose'),
+                      ),
+                bottomSheet: _composing
+                    ? _ComposeSheet(
+                        onDone: () => _update(() => _composing = false),
+                      )
+                    : null,
+                // One builder for every placement: a rail beside the panes, a bar
+                // below them. Try the vertical bar option in the end drawer.
+                navigationBuilder: (context, placement, constraints, padding) {
+                  void select(int index) => _update(() {
+                    _tab = index;
+                    _message = null;
+                  });
+                  if (placement.isSide) {
+                    return NavigationRail(
+                      selectedIndex: _tab,
+                      onDestinationSelected: select,
+                      labelType: NavigationRailLabelType.all,
+                      // At the bottom of its edge when the platform wants it
+                      // (iPhone Duo), and never wider than the slot: inside the
+                      // system strip that is narrower than the rail's 72.
+                      groupAlignment: switch (placement.alignment) {
+                        FoldableNavigationAlignment.start => -1.0,
+                        FoldableNavigationAlignment.center => 0.0,
+                        FoldableNavigationAlignment.end => 1.0,
+                      },
+                      minWidth: math.min(72.0, constraints.maxWidth),
+                      destinations: [
+                        for (final (icon, label, _) in _mailboxes)
+                          NavigationRailDestination(
+                            icon: Icon(icon),
+                            label: Text(label),
+                          ),
+                      ],
+                    );
+                  }
+                  return NavigationBar(
                     selectedIndex: _tab,
                     onDestinationSelected: select,
-                    labelType: NavigationRailLabelType.all,
-                    // At the bottom of its edge when the platform wants it
-                    // (iPhone Duo), and never wider than the slot: inside the
-                    // system strip that is narrower than the rail's 72.
-                    groupAlignment: switch (placement.alignment) {
-                      FoldableNavigationAlignment.start => -1.0,
-                      FoldableNavigationAlignment.center => 0.0,
-                      FoldableNavigationAlignment.end => 1.0,
-                    },
-                    minWidth: math.min(72.0, constraints.maxWidth),
                     destinations: [
                       for (final (icon, label, _) in _mailboxes)
-                        NavigationRailDestination(
-                          icon: Icon(icon),
-                          label: Text(label),
-                        ),
+                        NavigationDestination(icon: Icon(icon), label: label),
                     ],
                   );
-                }
-                return NavigationBar(
-                  selectedIndex: _tab,
-                  onDestinationSelected: select,
-                  destinations: [
-                    for (final (icon, label, _) in _mailboxes)
-                      NavigationDestination(icon: Icon(icon), label: label),
+                },
+                body: ListView(
+                  children: [
+                    const _LayoutCard(),
+                    // At the top of the body, the left pane when there are two:
+                    // the on-screen keyboard must not take the focus away.
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                      child: TextField(
+                        key: const Key('search'),
+                        onChanged: (value) => _update(() => _query = value),
+                        decoration: const InputDecoration(
+                          prefixIcon: Icon(Icons.search),
+                          hintText: 'Search messages',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                    for (final message in _mailboxes[_tab].$3)
+                      if (message.toLowerCase().contains(
+                        _query.trim().toLowerCase(),
+                      ))
+                        ListTile(
+                          selected: message == _message,
+                          title: Text(message),
+                          onTap: () => _update(() => _message = message),
+                        ),
                   ],
-                );
-              },
-              body: ListView(
-                children: [
-                  const _LayoutCard(),
-                  // At the top of the body, the left pane when there are two:
-                  // the on-screen keyboard must not take the focus away.
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                    child: TextField(
-                      key: const Key('search'),
-                      onChanged: (value) => _update(() => _query = value),
-                      decoration: const InputDecoration(
-                        prefixIcon: Icon(Icons.search),
-                        hintText: 'Search messages',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                  for (final message in _mailboxes[_tab].$3)
-                    if (message.toLowerCase().contains(
-                      _query.trim().toLowerCase(),
-                    ))
-                      ListTile(
-                        selected: message == _message,
-                        title: Text(message),
-                        onTap: () => _update(() => _message = message),
-                      ),
-                ],
-              ),
-              hasSecondaryBody: _message != null,
-              // The system back closes the message before it leaves the app.
-              onSecondBodyClose: (didPop, _) => _update(() => _message = null),
-              // A builder, for the pane width: the divider is dragged.
-              secondaryBodyBuilder: (context, constraints) {
-                final message = _message;
-                if (message == null) return null;
-                return Scaffold(
-                  appBar: AppBar(title: Text(message)),
-                  body: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Reading "$message".'),
-                        const SizedBox(height: 8),
-                        Text(
-                          'This pane is ${constraints.maxWidth.round()} wide.',
-                        ),
-                        const Spacer(),
-                        // At the bottom of the pane: tapping it brings up the
-                        // on-screen keyboard, which must not cover it.
-                        const TextField(
-                          key: Key('reply'),
-                          decoration: InputDecoration(
-                            labelText: 'Reply',
-                            border: OutlineInputBorder(),
+                ),
+                hasSecondaryBody: _message != null,
+                // The system back closes the message before it leaves the app.
+                onSecondBodyClose: (didPop, _) =>
+                    _update(() => _message = null),
+                // A builder, for the pane width: the divider is dragged.
+                secondaryBodyBuilder: (context, constraints) {
+                  final message = _message;
+                  if (message == null) return null;
+                  return Scaffold(
+                    appBar: AppBar(title: Text(message)),
+                    body: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Reading "$message".'),
+                          const SizedBox(height: 8),
+                          Text(
+                            'This pane is ${constraints.maxWidth.round()} wide.',
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        FilledButton.tonal(
-                          onPressed: () => _update(() => _message = null),
-                          child: const Text('Close the message'),
-                        ),
-                      ],
+                          const Spacer(),
+                          // At the bottom of the pane: tapping it brings up the
+                          // on-screen keyboard, which must not cover it.
+                          const TextField(
+                            key: Key('reply'),
+                            decoration: InputDecoration(
+                              labelText: 'Reply',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          FilledButton.tonal(
+                            onPressed: () => _update(() => _message = null),
+                            child: const Text('Close the message'),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ),

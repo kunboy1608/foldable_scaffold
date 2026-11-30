@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 /// Pumps a [FoldableScaffold] in a window of exactly [size].
 ///
@@ -32,18 +33,20 @@ Future<void> _pumpScaffold(
   await tester.pumpWidget(
     MaterialApp(
       theme: ThemeData(platform: platform),
-      home: FoldableScaffold(
-        followFold: followFold,
+      home: TestBreakpoints(
         breakpoints: breakpoints,
-        focusOnPrimaryBody: focusOnPrimaryBody,
-        minBodySize: minBodySize,
-        paneTransition: paneTransition,
-        onSecondBodyClose: onSecondBodyClose,
-        body: const Text('body'),
-        secondaryBody: secondary ? const Text('secondary') : null,
-        primaryNavigation: withNavigation
-            ? const SizedBox(width: 80, child: Text('rail'))
-            : null,
+        child: FoldableScaffold(
+          followFold: followFold,
+          focusOnPrimaryBody: focusOnPrimaryBody,
+          minBodySize: minBodySize,
+          paneTransition: paneTransition,
+          onSecondBodyClose: onSecondBodyClose,
+          body: const Text('body'),
+          secondaryBody: secondary ? const Text('secondary') : null,
+          primaryNavigation: withNavigation
+              ? const SizedBox(width: 80, child: Text('rail'))
+              : null,
+        ),
       ),
     ),
   );
@@ -251,12 +254,14 @@ void main() {
       await pumpAt(
         tester,
         const Size(1400, 600),
-        FoldableScaffold(
-          appBar: AppBar(title: const Text('title')),
-          primaryNavigation: const SizedBox(width: 80, child: Text('rail')),
-          bottomNavigationBar: const SizedBox(height: 80, child: Text('bar')),
-          body: const Text('body'),
-          secondaryBody: const Text('secondary'),
+        TestBreakpoints(
+          child: FoldableScaffold(
+            appBar: AppBar(title: const Text('title')),
+            primaryNavigation: const SizedBox(width: 80, child: Text('rail')),
+            bottomNavigationBar: const SizedBox(height: 80, child: Text('bar')),
+            body: const Text('body'),
+            secondaryBody: const Text('secondary'),
+          ),
         ),
       );
 
@@ -272,10 +277,12 @@ void main() {
       await pumpAt(
         tester,
         const Size(500, 600),
-        const FoldableScaffold(
-          primaryNavigation: Text('rail'),
-          bottomNavigationBar: SizedBox(height: 80, child: Text('bar')),
-          body: Text('body'),
+        const TestBreakpoints(
+          child: FoldableScaffold(
+            primaryNavigation: Text('rail'),
+            bottomNavigationBar: SizedBox(height: 80, child: Text('bar')),
+            body: Text('body'),
+          ),
         ),
       );
 
@@ -292,23 +299,25 @@ void main() {
       await pumpAt(
         tester,
         const Size(1400, 600),
-        FoldableScaffold(
-          appBarBuilder: (context, constraints) {
-            appBarConstraints.add(constraints);
-            return AppBar(title: const Text('title'));
-          },
-          primaryNavigationBuilder: (context, constraints, padding) {
-            return const SizedBox(width: 80, child: Text('rail'));
-          },
-          bottomNavigationBarBuilder: (context, constraints) {
-            return const SizedBox(height: 80, child: Text('bar'));
-          },
-          bodyBuilder: (context, constraints) {
-            bodyConstraints.add(constraints);
-            return const Text('body');
-          },
-          secondaryBodyBuilder: (context, constraints) =>
-              const Text('secondary'),
+        TestBreakpoints(
+          child: FoldableScaffold(
+            appBarBuilder: (context, constraints) {
+              appBarConstraints.add(constraints);
+              return AppBar(title: const Text('title'));
+            },
+            primaryNavigationBuilder: (context, constraints, padding) {
+              return const SizedBox(width: 80, child: Text('rail'));
+            },
+            bottomNavigationBarBuilder: (context, constraints) {
+              return const SizedBox(height: 80, child: Text('bar'));
+            },
+            bodyBuilder: (context, constraints) {
+              bodyConstraints.add(constraints);
+              return const Text('body');
+            },
+            secondaryBodyBuilder: (context, constraints) =>
+                const Text('secondary'),
+          ),
         ),
       );
 
@@ -331,29 +340,39 @@ void main() {
     test('take a widget or a builder, not both', () {
       const body = SizedBox();
       final wrong = <void Function()>[
-        () => FoldableScaffold(
-          body: body,
-          bodyBuilder: (_, _) => const SizedBox(),
+        () => TestBreakpoints(
+          child: FoldableScaffold(
+            body: body,
+            bodyBuilder: (_, _) => const SizedBox(),
+          ),
         ),
-        () => FoldableScaffold(
-          body: body,
-          secondaryBody: body,
-          secondaryBodyBuilder: (_, _) => const SizedBox(),
+        () => TestBreakpoints(
+          child: FoldableScaffold(
+            body: body,
+            secondaryBody: body,
+            secondaryBodyBuilder: (_, _) => const SizedBox(),
+          ),
         ),
-        () => FoldableScaffold(
-          body: body,
-          appBar: AppBar(),
-          appBarBuilder: (_, _) => AppBar(),
+        () => TestBreakpoints(
+          child: FoldableScaffold(
+            body: body,
+            appBar: AppBar(),
+            appBarBuilder: (_, _) => AppBar(),
+          ),
         ),
-        () => FoldableScaffold(
-          body: body,
-          primaryNavigation: body,
-          primaryNavigationBuilder: (_, _, _) => const SizedBox(),
+        () => TestBreakpoints(
+          child: FoldableScaffold(
+            body: body,
+            primaryNavigation: body,
+            primaryNavigationBuilder: (_, _, _) => const SizedBox(),
+          ),
         ),
-        () => FoldableScaffold(
-          body: body,
-          bottomNavigationBar: body,
-          bottomNavigationBarBuilder: (_, _) => const SizedBox(),
+        () => TestBreakpoints(
+          child: FoldableScaffold(
+            body: body,
+            bottomNavigationBar: body,
+            bottomNavigationBarBuilder: (_, _) => const SizedBox(),
+          ),
         ),
       ];
 
@@ -370,12 +389,14 @@ void main() {
       await pumpAt(
         tester,
         const Size(800, 600),
-        FoldableScaffold(
-          body: const Text('body'),
-          secondaryBodyBuilder: (context, constraints) {
-            paneConstraints.add(constraints);
-            return const Text('secondary');
-          },
+        TestBreakpoints(
+          child: FoldableScaffold(
+            body: const Text('body'),
+            secondaryBodyBuilder: (context, constraints) {
+              paneConstraints.add(constraints);
+              return const Text('secondary');
+            },
+          ),
         ),
       );
 
@@ -394,9 +415,11 @@ void main() {
       await pumpAt(
         tester,
         const Size(1400, 600),
-        FoldableScaffold(
-          body: const Text('body'),
-          secondaryBodyBuilder: (context, constraints) => null,
+        TestBreakpoints(
+          child: FoldableScaffold(
+            body: const Text('body'),
+            secondaryBodyBuilder: (context, constraints) => null,
+          ),
         ),
       );
 
@@ -413,10 +436,12 @@ void main() {
       await pumpAt(
         tester,
         const Size(800, 600),
-        FoldableScaffold(
-          hasSecondaryBody: false,
-          body: const Text('body'),
-          secondaryBody: const Text('secondary'),
+        TestBreakpoints(
+          child: FoldableScaffold(
+            hasSecondaryBody: false,
+            body: const Text('body'),
+            secondaryBody: const Text('secondary'),
+          ),
         ),
       );
 
@@ -429,9 +454,11 @@ void main() {
       await pumpAt(
         tester,
         const Size(800, 600),
-        FoldableScaffold(
-          body: const Text('body'),
-          secondaryBody: const Text('secondary'),
+        TestBreakpoints(
+          child: FoldableScaffold(
+            body: const Text('body'),
+            secondaryBody: const Text('secondary'),
+          ),
         ),
       );
 
@@ -1007,9 +1034,11 @@ void main() {
             alignment: Alignment.centerLeft,
             child: SizedBox(
               width: 600,
-              child: FoldableScaffold(
-                bodyBuilder: (_, _) => const Text('body'),
-                secondaryBodyBuilder: (_, _) => const Text('secondary'),
+              child: TestBreakpoints(
+                child: FoldableScaffold(
+                  bodyBuilder: (_, _) => const Text('body'),
+                  secondaryBodyBuilder: (_, _) => const Text('secondary'),
+                ),
               ),
             ),
           ),
@@ -1147,18 +1176,20 @@ void main() {
           theme: ThemeData(platform: platform),
           home: Directionality(
             textDirection: TextDirection.rtl,
-            child: FoldableScaffold(
-              followFold: true,
-              minBodySize: minBodySize,
-              snapWidths: snapWidths,
-              body: const Text('body'),
-              secondaryBody: secondary ? const Text('secondary') : null,
-              primaryNavigation: withNavigation
-                  ? SizedBox.expand(
-                      key: const Key('rail_builder'),
-                      child: const Text('rail'),
-                    )
-                  : null,
+            child: TestBreakpoints(
+              child: FoldableScaffold(
+                followFold: true,
+                minBodySize: minBodySize,
+                snapWidths: snapWidths,
+                body: const Text('body'),
+                secondaryBody: secondary ? const Text('secondary') : null,
+                primaryNavigation: withNavigation
+                    ? SizedBox.expand(
+                        key: const Key('rail_builder'),
+                        child: const Text('rail'),
+                      )
+                    : null,
+              ),
             ),
           ),
         ),
@@ -1373,22 +1404,27 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(platform: TargetPlatform.linux),
-          home: FoldableScaffold(
-            body: const Text('body'),
-            secondaryBody: secondaryBody,
-            floatingActionButtonAnimator: FloatingActionButtonAnimator.scaling,
-            persistentFooterButtons: const [Text('footer')],
-            persistentFooterAlignment: AlignmentDirectional.centerStart,
-            persistentFooterDecoration: const BoxDecoration(color: Colors.red),
-            onDrawerChanged: (opened) {},
-            onEndDrawerChanged: (opened) {},
-            drawerDragStartBehavior: DragStartBehavior.down,
-            drawerScrimColor: Colors.black,
-            drawerEdgeDragWidth: 12.0,
-            drawerEnableOpenDragGesture: false,
-            endDrawerEnableOpenDragGesture: false,
-            restorationId: 'restoration',
-            drawerBarrierDismissible: false,
+          home: TestBreakpoints(
+            child: FoldableScaffold(
+              body: const Text('body'),
+              secondaryBody: secondaryBody,
+              floatingActionButtonAnimator:
+                  FloatingActionButtonAnimator.scaling,
+              persistentFooterButtons: const [Text('footer')],
+              persistentFooterAlignment: AlignmentDirectional.centerStart,
+              persistentFooterDecoration: const BoxDecoration(
+                color: Colors.red,
+              ),
+              onDrawerChanged: (opened) {},
+              onEndDrawerChanged: (opened) {},
+              drawerDragStartBehavior: DragStartBehavior.down,
+              drawerScrimColor: Colors.black,
+              drawerEdgeDragWidth: 12.0,
+              drawerEnableOpenDragGesture: false,
+              endDrawerEnableOpenDragGesture: false,
+              restorationId: 'restoration',
+              drawerBarrierDismissible: false,
+            ),
           ),
         ),
       );
@@ -1434,7 +1470,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(platform: TargetPlatform.linux),
-          home: const FoldableScaffold(body: Text('body')),
+          home: const TestBreakpoints(
+            child: FoldableScaffold(body: Text('body')),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -1450,9 +1488,11 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(platform: TargetPlatform.linux),
-          home: const FoldableScaffold(
-            body: Text('body'),
-            extendBody: const FoldableExtendBody.all(),
+          home: const TestBreakpoints(
+            child: FoldableScaffold(
+              body: Text('body'),
+              extendBody: const FoldableExtendBody.all(),
+            ),
           ),
         ),
       );

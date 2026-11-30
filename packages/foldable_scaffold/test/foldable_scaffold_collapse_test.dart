@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 /// Records the smallest non-zero width the content of a pane is laid out at.
 class _WidthProbe extends StatelessWidget {
@@ -34,24 +35,26 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: FoldableScaffold(
+          home: TestBreakpoints(
             breakpoints: const FoldableBreakpoints(split: 840),
-            body: _WidthProbe(
-              onWidth: record,
-              child: Scaffold(
-                appBar: AppBar(title: const Text('Users')),
-                body: ListView(
-                  children: const [
-                    ListTile(
-                      leading: CircleAvatar(radius: 20),
-                      title: Text('User 1'),
-                      subtitle: Text('Open the user'),
-                    ),
-                  ],
+            child: FoldableScaffold(
+              body: _WidthProbe(
+                onWidth: record,
+                child: Scaffold(
+                  appBar: AppBar(title: const Text('Users')),
+                  body: ListView(
+                    children: const [
+                      ListTile(
+                        leading: CircleAvatar(radius: 20),
+                        title: Text('User 1'),
+                        subtitle: Text('Open the user'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
+              secondaryBody: const Center(child: Text('detail')),
             ),
-            secondaryBody: const Center(child: Text('detail')),
           ),
         ),
       );
@@ -83,10 +86,12 @@ void main() {
           MaterialApp(
             builder: (context, child) =>
                 Directionality(textDirection: direction, child: child!),
-            home: const FoldableScaffold(
+            home: const TestBreakpoints(
               breakpoints: FoldableBreakpoints(split: 840),
-              body: SizedBox.expand(key: Key('body')),
-              secondaryBody: SizedBox.expand(key: Key('secondary')),
+              child: FoldableScaffold(
+                body: SizedBox.expand(key: Key('body')),
+                secondaryBody: SizedBox.expand(key: Key('secondary')),
+              ),
             ),
           ),
         );

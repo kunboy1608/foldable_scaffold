@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 Finder get _divider => find.byKey(const Key('pane_divider'));
 
@@ -27,11 +28,13 @@ Future<void> _pump(
   tester.view.displayFeatures = features;
   addTearDown(tester.view.reset);
 
-  final scaffold = FoldableScaffold(
-    dividerKeyboardStep: dividerKeyboardStep,
-    snapWidths: snapWidths,
-    body: const Text('body'),
-    secondaryBody: secondary ? const Text('secondary') : null,
+  final scaffold = TestBreakpoints(
+    child: FoldableScaffold(
+      dividerKeyboardStep: dividerKeyboardStep,
+      snapWidths: snapWidths,
+      body: const Text('body'),
+      secondaryBody: secondary ? const Text('secondary') : null,
+    ),
   );
 
   await tester.pumpWidget(
@@ -226,10 +229,12 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: ThemeData(platform: TargetPlatform.linux),
-            home: const FoldableScaffold(
-              dividerSemanticLabel: 'Redimensionner',
-              body: Text('body'),
-              secondaryBody: Text('secondary'),
+            home: const TestBreakpoints(
+              child: FoldableScaffold(
+                dividerSemanticLabel: 'Redimensionner',
+                body: Text('body'),
+                secondaryBody: Text('secondary'),
+              ),
             ),
           ),
         );

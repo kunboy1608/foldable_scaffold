@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 // The numbers are made up for the tests: they are not the sizes of a device.
 const _window = Size(800, 1200);
@@ -507,17 +508,19 @@ void main() {
         MaterialApp(
           builder: (context, home) =>
               FoldablePlatformScope(source: source, child: home!),
-          home: FoldableScaffold(
-            navigationBuilder: (context, placement, constraints, padding) =>
-                SizedBox(
-                  key: const Key('nav'),
-                  width: placement.isSide ? 72 : null,
-                  height: placement.isSide ? null : 60,
-                  child: Text('nav ${placement.edge.name}'),
-                ),
-            body: const SizedBox(key: Key('pane_a')),
-            hasSecondaryBody: true,
-            secondaryBody: const SizedBox(key: Key('pane_b')),
+          home: TestBreakpoints(
+            child: FoldableScaffold(
+              navigationBuilder: (context, placement, constraints, padding) =>
+                  SizedBox(
+                    key: const Key('nav'),
+                    width: placement.isSide ? 72 : null,
+                    height: placement.isSide ? null : 60,
+                    child: Text('nav ${placement.edge.name}'),
+                  ),
+              body: const SizedBox(key: Key('pane_a')),
+              hasSecondaryBody: true,
+              secondaryBody: const SizedBox(key: Key('pane_b')),
+            ),
           ),
         ),
       );

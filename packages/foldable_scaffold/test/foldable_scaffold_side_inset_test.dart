@@ -6,6 +6,7 @@ import 'dart:ui'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 DisplayFeature _cutout(double l, double t, double r, double b) {
   return DisplayFeature(
@@ -49,35 +50,39 @@ void main() {
           textDirection: direction,
           child: FoldableVerticalBarScope(
             edge: verticalBar,
-            child: FoldableScaffold(
-              avoidCutouts: avoidCutouts,
-              appBar: AppBar(title: const Text('title')),
-              navigationPlacement: placement == null ? null : (_) => placement,
-              navigationBuilder: (context, p, constraints, insets) {
-                seenPadding = insets;
-                seenConstraints = constraints;
-                if (!p.isSide) return const SizedBox(height: 40);
-                if (navigationRail) {
-                  return NavigationRail(
-                    selectedIndex: 0,
-                    labelType: NavigationRailLabelType.all,
-                    destinations: const [
-                      NavigationRailDestination(
-                        icon: Icon(Icons.inbox, key: content),
-                        label: Text('Inbox'),
-                      ),
-                      NavigationRailDestination(
-                        icon: Icon(Icons.send),
-                        label: Text('Sent'),
-                      ),
-                    ],
+            child: TestBreakpoints(
+              child: FoldableScaffold(
+                avoidCutouts: avoidCutouts,
+                appBar: AppBar(title: const Text('title')),
+                navigationPlacement: placement == null
+                    ? null
+                    : (_) => placement,
+                navigationBuilder: (context, p, constraints, insets) {
+                  seenPadding = insets;
+                  seenConstraints = constraints;
+                  if (!p.isSide) return const SizedBox(height: 40);
+                  if (navigationRail) {
+                    return NavigationRail(
+                      selectedIndex: 0,
+                      labelType: NavigationRailLabelType.all,
+                      destinations: const [
+                        NavigationRailDestination(
+                          icon: Icon(Icons.inbox, key: content),
+                          label: Text('Inbox'),
+                        ),
+                        NavigationRailDestination(
+                          icon: Icon(Icons.send),
+                          label: Text('Sent'),
+                        ),
+                      ],
+                    );
+                  }
+                  return const Center(
+                    child: SizedBox(key: content, width: 24, height: 24),
                   );
-                }
-                return const Center(
-                  child: SizedBox(key: content, width: 24, height: 24),
-                );
-              },
-              body: const SizedBox.expand(key: body),
+                },
+                body: const SizedBox.expand(key: body),
+              ),
             ),
           ),
         ),

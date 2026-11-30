@@ -81,80 +81,82 @@ class ScaffoldShellRoute extends FoldableShellRoute {
     final bool showEmptyState =
         isUsers && !panes.hasSecondary && panes.constraints.maxWidth >= _split;
 
-    return FoldableScaffold(
-      // One scaffold per tab: its pane layout and animations belong to that
-      // tab, and are not carried over to the next tab.
-      key: ValueKey<int>(panes.branchIndex),
-      // ...but one navigation for all of them (see [_navigationKey]).
-      navigationKey: _navigationKey,
+    return FoldableBreakpointsScope(
       breakpoints: isUsers
           ? const FoldableBreakpoints(split: _split)
           : const FoldableBreakpoints(split: double.infinity),
-      followFold: isUsers,
-      appBar: AppBar(
-        title: Text(_tabLabels[shell.currentIndex]),
-        actions: [
-          IconButton(
-            tooltip: 'Pick a colour',
-            icon: const Icon(Icons.palette_outlined),
-            onPressed: () =>
-                FoldableRouter.of(context).push(const ColorPickerRoute()),
-          ),
-        ],
-      ),
-      navigationBuilder: (context, placement, constraints, padding) {
-        logDuoNavigation(tab, placement, constraints, padding);
-        final destinations = [
-          for (final label in _tabLabels)
-            NavigationDestination(
-              icon: const Icon(Icons.circle_outlined),
-              selectedIcon: const Icon(Icons.circle),
-              label: label,
+      child: FoldableScaffold(
+        // One scaffold per tab: its pane layout and animations belong to that
+        // tab, and are not carried over to the next tab.
+        key: ValueKey<int>(panes.branchIndex),
+        // ...but one navigation for all of them (see [_navigationKey]).
+        navigationKey: _navigationKey,
+        followFold: isUsers,
+        appBar: AppBar(
+          title: Text(_tabLabels[shell.currentIndex]),
+          actions: [
+            IconButton(
+              tooltip: 'Pick a colour',
+              icon: const Icon(Icons.palette_outlined),
+              onPressed: () =>
+                  FoldableRouter.of(context).push(const ColorPickerRoute()),
             ),
-        ];
-        if (placement.isSide) {
-          return NavigationRail(
+          ],
+        ),
+        navigationBuilder: (context, placement, constraints, padding) {
+          logDuoNavigation(tab, placement, constraints, padding);
+          final destinations = [
+            for (final label in _tabLabels)
+              NavigationDestination(
+                icon: const Icon(Icons.circle_outlined),
+                selectedIcon: const Icon(Icons.circle),
+                label: label,
+              ),
+          ];
+          if (placement.isSide) {
+            return NavigationRail(
+              selectedIndex: shell.currentIndex,
+              onDestinationSelected: shell.goBranch,
+              labelType: NavigationRailLabelType.all,
+              // At the bottom of its edge when the platform wants it (iPhone
+              // Duo), and never wider than the slot: inside the system strip
+              // that is narrower than the rail's 72.
+              groupAlignment: switch (placement.alignment) {
+                FoldableNavigationAlignment.start => -1.0,
+                FoldableNavigationAlignment.center => 0.0,
+                FoldableNavigationAlignment.end => 1.0,
+              },
+              minWidth: math.min(72, constraints.maxWidth),
+              destinations: [
+                for (final destination in destinations)
+                  NavigationRailDestination(
+                    icon: destination.icon,
+                    selectedIcon: destination.selectedIcon,
+                    label: Text(destination.label),
+                  ),
+              ],
+            );
+          }
+          return NavigationBar(
             selectedIndex: shell.currentIndex,
             onDestinationSelected: shell.goBranch,
-            labelType: NavigationRailLabelType.all,
-            // At the bottom of its edge when the platform wants it (iPhone
-            // Duo), and never wider than the slot: inside the system strip
-            // that is narrower than the rail's 72.
-            groupAlignment: switch (placement.alignment) {
-              FoldableNavigationAlignment.start => -1.0,
-              FoldableNavigationAlignment.center => 0.0,
-              FoldableNavigationAlignment.end => 1.0,
-            },
-            minWidth: math.min(72, constraints.maxWidth),
-            destinations: [
-              for (final destination in destinations)
-                NavigationRailDestination(
-                  icon: destination.icon,
-                  selectedIcon: destination.selectedIcon,
-                  label: Text(destination.label),
-                ),
-            ],
+            destinations: destinations,
           );
-        }
-        return NavigationBar(
-          selectedIndex: shell.currentIndex,
-          onDestinationSelected: shell.goBranch,
-          destinations: destinations,
-        );
-      },
-      body: panes.primary,
-      // The router requires `secondary` to be placed whenever the stack has two
-      // pages. With no selection, the right pane of a wide Users tab shows a
-      // hint; in one pane it is hidden so the list stays on screen.
-      secondaryBody: panes.hasSecondary
-          ? panes.secondary
-          : showEmptyState
-          ? const Center(
-              key: Key('no-user-selected'),
-              child: Text('Chọn một người dùng'),
-            )
-          : null,
-      hasSecondaryBody: panes.hasSecondary || showEmptyState,
+        },
+        body: panes.primary,
+        // The router requires `secondary` to be placed whenever the stack has two
+        // pages. With no selection, the right pane of a wide Users tab shows a
+        // hint; in one pane it is hidden so the list stays on screen.
+        secondaryBody: panes.hasSecondary
+            ? panes.secondary
+            : showEmptyState
+            ? const Center(
+                key: Key('no-user-selected'),
+                child: Text('Chọn một người dùng'),
+              )
+            : null,
+        hasSecondaryBody: panes.hasSecondary || showEmptyState,
+      ),
     );
   }
 }

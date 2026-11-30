@@ -26,6 +26,7 @@ import 'dart:ui'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 /// A device, in a pose, as the platform reports it to Flutter.
 class DeviceProfile {
@@ -242,40 +243,44 @@ Future<void> _pumpProfile(
       theme: ThemeData(platform: TargetPlatform.iOS),
       home: FoldableVerticalBarScope(
         edge: profile.verticalBarEdge,
-        child: FoldableScaffold(
-          minBodySize: _minBodySize,
-          appBar: AppBar(
-            title: const Text('title'),
-            actions: withAction
-                ? [
-                    IconButton(
-                      key: _actionKey,
-                      onPressed: () {},
-                      icon: const Icon(Icons.add),
-                    ),
-                  ]
-                : null,
+        child: TestBreakpoints(
+          child: FoldableScaffold(
+            minBodySize: _minBodySize,
+            appBar: AppBar(
+              title: const Text('title'),
+              actions: withAction
+                  ? [
+                      IconButton(
+                        key: _actionKey,
+                        onPressed: () {},
+                        icon: const Icon(Icons.add),
+                      ),
+                    ]
+                  : null,
+            ),
+            navigationBuilder: (context, placement, constraints, padding) =>
+                placement.isSide
+                ? withAction
+                      ? Column(
+                          children: [
+                            SizedBox(
+                              key: _railHeadKey,
+                              width: 40,
+                              height: 40,
+                              child: Text('nav ${placement.edge.name}'),
+                            ),
+                          ],
+                        )
+                      : SizedBox.expand(
+                          child: Text('nav ${placement.edge.name}'),
+                        )
+                : SizedBox(
+                    height: _bottomBarHeight,
+                    child: Text('nav ${placement.edge.name}'),
+                  ),
+            body: const Text('body'),
+            secondaryBody: const Text('secondary'),
           ),
-          navigationBuilder: (context, placement, constraints, padding) =>
-              placement.isSide
-              ? withAction
-                    ? Column(
-                        children: [
-                          SizedBox(
-                            key: _railHeadKey,
-                            width: 40,
-                            height: 40,
-                            child: Text('nav ${placement.edge.name}'),
-                          ),
-                        ],
-                      )
-                    : SizedBox.expand(child: Text('nav ${placement.edge.name}'))
-              : SizedBox(
-                  height: _bottomBarHeight,
-                  child: Text('nav ${placement.edge.name}'),
-                ),
-          body: const Text('body'),
-          secondaryBody: const Text('secondary'),
         ),
       ),
     ),

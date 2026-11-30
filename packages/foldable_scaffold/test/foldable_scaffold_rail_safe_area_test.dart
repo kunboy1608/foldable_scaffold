@@ -8,6 +8,7 @@ import 'dart:ui'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 DisplayFeature _cutout(double l, double t, double r, double b) {
   return DisplayFeature(
@@ -37,26 +38,28 @@ void main() {
           theme: ThemeData(platform: TargetPlatform.iOS),
           home: FoldableVerticalBarScope(
             edge: FoldableNavigationEdge.start,
-            child: FoldableScaffold(
-              appBar: AppBar(title: const Text('Sent')),
-              navigationBuilder: (context, placement, constraints, _) {
-                return NavigationRail(
-                  selectedIndex: 0,
-                  labelType: NavigationRailLabelType.all,
-                  groupAlignment: 1,
-                  minWidth: constraints.maxWidth < 72
-                      ? constraints.maxWidth
-                      : 72,
-                  destinations: [
-                    for (final label in ['Inbox', 'Sent', 'Starred', 'Trash'])
-                      NavigationRailDestination(
-                        icon: const Icon(Icons.inbox),
-                        label: Text(label),
-                      ),
-                  ],
-                );
-              },
-              body: const SizedBox.expand(),
+            child: TestBreakpoints(
+              child: FoldableScaffold(
+                appBar: AppBar(title: const Text('Sent')),
+                navigationBuilder: (context, placement, constraints, _) {
+                  return NavigationRail(
+                    selectedIndex: 0,
+                    labelType: NavigationRailLabelType.all,
+                    groupAlignment: 1,
+                    minWidth: constraints.maxWidth < 72
+                        ? constraints.maxWidth
+                        : 72,
+                    destinations: [
+                      for (final label in ['Inbox', 'Sent', 'Starred', 'Trash'])
+                        NavigationRailDestination(
+                          icon: const Icon(Icons.inbox),
+                          label: Text(label),
+                        ),
+                    ],
+                  );
+                },
+                body: const SizedBox.expand(),
+              ),
             ),
           ),
         ),

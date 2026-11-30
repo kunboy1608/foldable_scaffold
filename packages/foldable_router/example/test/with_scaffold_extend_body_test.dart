@@ -33,40 +33,42 @@ class _ExtendBodyShell extends FoldableShellRoute {
   @override
   Widget? buildPanes(BuildContext context, FoldablePanes panes) {
     final shell = panes.shell;
-    return FoldableScaffold(
-      key: ValueKey<int>(panes.branchIndex),
-      navigationKey: _navigationKey,
-      extendBody: const FoldableExtendBody.all(),
+    return FoldableBreakpointsScope(
       breakpoints: const FoldableBreakpoints(split: double.infinity),
-      navigationBuilder: (context, placement, constraints, padding) {
-        if (placement.isSide) {
-          return NavigationRail(
+      child: FoldableScaffold(
+        key: ValueKey<int>(panes.branchIndex),
+        navigationKey: _navigationKey,
+        extendBody: const FoldableExtendBody.all(),
+        navigationBuilder: (context, placement, constraints, padding) {
+          if (placement.isSide) {
+            return NavigationRail(
+              selectedIndex: shell.currentIndex,
+              onDestinationSelected: shell.goBranch,
+              labelType: NavigationRailLabelType.all,
+              destinations: [
+                for (final label in _labels)
+                  NavigationRailDestination(
+                    icon: const Icon(Icons.circle_outlined),
+                    label: Text(label),
+                  ),
+              ],
+            );
+          }
+          return NavigationBar(
             selectedIndex: shell.currentIndex,
             onDestinationSelected: shell.goBranch,
-            labelType: NavigationRailLabelType.all,
             destinations: [
               for (final label in _labels)
-                NavigationRailDestination(
+                NavigationDestination(
                   icon: const Icon(Icons.circle_outlined),
-                  label: Text(label),
+                  label: label,
                 ),
             ],
           );
-        }
-        return NavigationBar(
-          selectedIndex: shell.currentIndex,
-          onDestinationSelected: shell.goBranch,
-          destinations: [
-            for (final label in _labels)
-              NavigationDestination(
-                icon: const Icon(Icons.circle_outlined),
-                label: label,
-              ),
-          ],
-        );
-      },
-      body: panes.primary,
-      secondaryBody: panes.hasSecondary ? panes.secondary : null,
+        },
+        body: panes.primary,
+        secondaryBody: panes.hasSecondary ? panes.secondary : null,
+      ),
     );
   }
 }
