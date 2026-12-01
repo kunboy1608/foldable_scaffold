@@ -345,6 +345,12 @@ class PaneMetrics {
             : base.secondaryMedia,
       );
     }
+    // The layout built these panes for the current stack: remember whether it
+    // had a second page, so the router can tell a stale report (see
+    // [PaneSignals.withSecondary]).
+    if (value.hasScaffold && value.withSecondary != hasSecondary) {
+      value = value._withStack(withSecondary: hasSecondary);
+    }
     if (value._sameAs(base)) return;
     _pendingSignals = value;
     if (_signalsPending) return;
@@ -495,6 +501,7 @@ class PaneSignals {
     required this.secondaryVisible,
     required this.axis,
     required this.canSplit,
+    this.withSecondary = false,
     this.primaryMedia,
     this.secondaryMedia,
   });
@@ -535,6 +542,7 @@ class PaneSignals {
           secondaryVisible == other.secondaryVisible &&
           axis == other.axis &&
           canSplit == other.canSplit &&
+          withSecondary == other.withSecondary &&
           primaryMedia == other.primaryMedia &&
           secondaryMedia == other.secondaryMedia);
 
@@ -547,6 +555,18 @@ class PaneSignals {
     secondaryVisible: secondaryVisible,
     axis: axis,
     canSplit: canSplit,
+    withSecondary: withSecondary,
+    primaryMedia: primaryMedia,
+    secondaryMedia: secondaryMedia,
+  );
+
+  PaneSignals _withStack({required bool withSecondary}) => PaneSignals._(
+    hasScaffold: hasScaffold,
+    primaryVisible: primaryVisible,
+    secondaryVisible: secondaryVisible,
+    axis: axis,
+    canSplit: canSplit,
+    withSecondary: withSecondary,
     primaryMedia: primaryMedia,
     secondaryMedia: secondaryMedia,
   );
@@ -566,6 +586,17 @@ class PaneSignals {
 
   /// Whether the layout may split into two panes.
   final bool canSplit;
+
+  /// Whether the stack of the tab had a second page when the layout built
+  /// the panes reported here.
+  ///
+  /// The layout reports its panes after the frame that built them, so when
+  /// the stack gains its second page the router still holds the panes of the
+  /// one-page stack for that frame. Comparing this with the current stack
+  /// tells it so, and it then predicts the new mode from [canSplit] instead
+  /// (see `FoldableRouterDelegate`), so the pages of that frame -- their
+  /// heroes, opacity and pane -- already see two panes.
+  final bool withSecondary;
 
   /// The MediaQuery the layout gives the body pane, if any.
   final MediaQueryData? primaryMedia;

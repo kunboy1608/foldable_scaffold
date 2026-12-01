@@ -1629,11 +1629,26 @@ class FoldableRouterDelegate extends RouterDelegate<Uri> with ChangeNotifier {
   /// Whether the tab of [metrics] shows two panes: both panes visible when a
   /// layout declares them (`FoldableScaffold`), otherwise whenever
   /// `buildPanes` returned a layout.
+  ///
+  /// A declaring layout reports its panes one frame late. When the stack
+  /// just gained its second page, the mode is predicted from
+  /// [PaneSignals.canSplit]: a layout that may split shows both panes as soon
+  /// as there is a second page. Otherwise the frame of the push from the root
+  /// page would still be built in one pane, and a hero shared by the two
+  /// pages would fly across the panes (see [HeroMode] in `PanePageView`).
+  /// The report of the next frame settles the mode.
+  ///
+  /// There is no prediction when the stack loses its second page: the
+  /// layout keeps the closing pane while the popped page slides out of it,
+  /// so the two panes reported last are still what that frame shows (and a
+  /// hero must not fly from the closing pane to the left one either).
   static bool _twoPaneOf(PaneMetrics metrics) {
     final PaneSignals signals = metrics.signals.value;
-    return signals.hasScaffold
-        ? signals.primaryVisible && signals.secondaryVisible
-        : metrics.frameMode;
+    if (!signals.hasScaffold) return metrics.frameMode;
+    if (metrics.hasSecondary && !signals.withSecondary) {
+      return signals.canSplit;
+    }
+    return signals.primaryVisible && signals.secondaryVisible;
   }
 
   /// The layout of a tab reported new pane facts (after the frame that built

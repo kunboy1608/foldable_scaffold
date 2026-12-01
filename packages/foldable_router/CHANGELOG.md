@@ -20,6 +20,13 @@ New:
 
 Fixed:
 
+* Opening the right pane from the root page of a tab whose layout declares
+  its panes (`FoldableScaffold`) no longer makes a hero fly across the panes:
+  the layout reports its panes one frame late, so that frame was still built
+  in one pane, with heroes on. When the stack gains its second page, the
+  router now predicts two panes from `canSplit` until the layout reports
+  them (`PaneSignals.withSecondary`). Closing the right pane keeps the panes
+  reported last for its first frame, so no hero flies on that pop either.
 * Popping the page on the right of a two-pane tab whose layout then goes to
   one pane (a `FoldableScaffold` closing its secondary pane) no longer
   shifts the page on the left: the tab became one pane on the first frame of
