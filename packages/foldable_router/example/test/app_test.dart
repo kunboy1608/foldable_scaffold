@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_router/foldable_router.dart';
 import 'package:foldable_router_example/app.dart';
@@ -330,7 +330,7 @@ void main() {
 
     // One page: the empty-state asks for a selection on the right.
     expect(find.byKey(const Key('no-user-selected')), findsOneWidget);
-    expect(find.text('Chọn một người dùng'), findsOneWidget);
+    expect(find.text('Select a user'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(ListTile, 'User 7'));
     await tester.pumpAndSettle();

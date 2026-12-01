@@ -1,3 +1,15 @@
+## 1.0.0
+
+First stable release: the API now follows semantic versioning. It contains
+every change of the prereleases below (`0.2.0-dev.2` was never published).
+
+* Requires `foldable_core: ^1.0.0`.
+* Docs: the default page transitions come from the `material_ui` `Theme`;
+  the README and `FoldableRouter.pageTransitions` now say so, and show how an
+  app built on `package:flutter/material.dart` points the router at its own
+  theme. The README lists the real dependencies (`foldable_core`,
+  `material_ui`).
+
 ## 0.2.0-dev.2
 
 New:

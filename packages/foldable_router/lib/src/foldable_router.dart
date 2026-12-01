@@ -121,22 +121,22 @@ class FoldableRouter implements Listenable {
   /// context of the route.
   ///
   /// By default the transitions come from the `pageTransitionsTheme` of
-  /// `package:flutter/material.dart`'s `Theme`. An app built on
-  /// `package:material_ui` has no such theme in its tree (the two libraries
-  /// have separate `Theme` classes), so the default would ignore the app's
-  /// `pageTransitionsTheme` and paint a light background behind the
+  /// `package:material_ui`'s `Theme`. An app built on
+  /// `package:flutter/material.dart` has no such theme in its tree (the two
+  /// libraries have separate `Theme` classes), so the default would ignore
+  /// the app's `pageTransitionsTheme` and paint a light background behind the
   /// transition (a white flash in dark mode). Read the app's own theme
   /// instead:
   ///
   /// ```dart
-  /// import 'package:material_ui/material_ui.dart' as ui;
+  /// import 'package:flutter/material.dart' as m;
   ///
   /// FoldableRouter(
   ///   // ...
   ///   pageTransitions: (context) {
-  ///     final theme = ui.Theme.of(context);
+  ///     final theme = m.Theme.of(context);
   ///     return theme.pageTransitionsTheme.builders[theme.platform] ??
-  ///         const ui.ZoomPageTransitionsBuilder();
+  ///         const m.ZoomPageTransitionsBuilder();
   ///   },
   /// );
   /// ```

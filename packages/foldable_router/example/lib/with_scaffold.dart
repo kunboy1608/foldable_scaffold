@@ -152,7 +152,7 @@ class ScaffoldShellRoute extends FoldableShellRoute {
             : showEmptyState
             ? const Center(
                 key: Key('no-user-selected'),
-                child: Text('Chọn một người dùng'),
+                child: Text('Select a user'),
               )
             : null,
         hasSecondaryBody: panes.hasSecondary || showEmptyState,

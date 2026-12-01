@@ -61,10 +61,10 @@ class RedirectResolver {
   static List<FoldableRoute> chainOf(FoldableRoute route) {
     final chain = <FoldableRoute>[];
     for (FoldableRoute? r = route; r != null; r = r.parent) {
-      // Dùng danh tính: cùng một đối tượng không thể xuất hiện hai lần trong
-      // chuỗi cha thực. So sánh theo giá trị (`==` so sánh `fullPath`) sẽ
-      // giả phát chu kỳ khi shell và nhánh gốc của nó cùng path (ví dụ cả hai
-      // là '/').
+      // Compare by identity: the same object cannot appear twice in a real
+      // parent chain. Comparing by value (`==` compares `fullPath`) would
+      // report a false cycle when a shell and the root of its branch share a
+      // path (both '/', for example).
       if (chain.any((e) => identical(e, r))) {
         throw StateError('Cycle in the parent chain of $route at $r');
       }

@@ -158,35 +158,35 @@ final deviceProfiles = <DeviceProfile>[
     windowSize: _duoOuterPortraitSize,
     features: _duoOuterPortraitFeatures,
     verticalBarEdge: _duoOuterPortraitVerticalBar,
-    // TODO(user): điền padding từ dòng \"view padding\" của nút Platform data
+    // TODO(user): fill in the padding from the \"view padding\" line of the Platform data button
   ),
   DeviceProfile(
     name: 'iPhone Duo outer display, landscape, camera on the right',
     windowSize: _duoOuterLandscapeEndSize,
     features: _duoOuterLandscapeEndFeatures,
     verticalBarEdge: _duoOuterLandscapeEndVerticalBar,
-    // TODO(user): điền padding từ dòng \"view padding\" của nút Platform data
+    // TODO(user): fill in the padding from the \"view padding\" line of the Platform data button
   ),
   DeviceProfile(
     name: 'iPhone Duo outer display, landscape, camera on the left',
     windowSize: _duoOuterLandscapeStartSize,
     features: _duoOuterLandscapeStartFeatures,
     verticalBarEdge: _duoOuterLandscapeStartVerticalBar,
-    // TODO(user): điền padding từ dòng \"view padding\" của nút Platform data
+    // TODO(user): fill in the padding from the \"view padding\" line of the Platform data button
   ),
   DeviceProfile(
     name: 'iPhone Duo inner display, portrait, fully open',
     windowSize: _duoInnerPortraitSize,
     features: _duoInnerPortraitFeatures,
     verticalBarEdge: _duoInnerPortraitVerticalBar,
-    // TODO(user): điền padding từ dòng \"view padding\" của nút Platform data
+    // TODO(user): fill in the padding from the \"view padding\" line of the Platform data button
   ),
   DeviceProfile(
     name: 'iPhone Duo inner display, landscape, fully open',
     windowSize: _duoInnerLandscapeSize,
     features: _duoInnerLandscapeFeatures,
     verticalBarEdge: _duoInnerLandscapeVerticalBar,
-    // TODO(user): điền padding từ dòng \"view padding\" của nút Platform data
+    // TODO(user): fill in the padding from the \"view padding\" line of the Platform data button
   ),
   DeviceProfile(
     name:
@@ -194,7 +194,7 @@ final deviceProfiles = <DeviceProfile>[
     windowSize: _duoInnerBookSize,
     features: _duoInnerBookFeatures,
     verticalBarEdge: _duoInnerBookVerticalBar,
-    // TODO(user): điền padding từ dòng \"view padding\" của nút Platform data
+    // TODO(user): fill in the padding from the \"view padding\" line of the Platform data button
   ),
   DeviceProfile(
     name:
@@ -202,7 +202,7 @@ final deviceProfiles = <DeviceProfile>[
     windowSize: _duoInnerLaptopSize,
     features: _duoInnerLaptopFeatures,
     verticalBarEdge: _duoInnerLaptopVerticalBar,
-    // TODO(user): điền padding từ dòng \"view padding\" của nút Platform data
+    // TODO(user): fill in the padding from the \"view padding\" line of the Platform data button
   ),
 ];
 

@@ -73,11 +73,11 @@ class FoldableBreakpoints {
   }
 
   /// From this width the primary navigation is shown sideways, narrow
-  /// ([FoldableScaffold.minWidthNavigation]). Below it, the bottom navigation.
+  /// (`FoldableScaffold.minWidthNavigation`). Below it, the bottom navigation.
   final double rail;
 
   /// Above this width the sideways navigation is wide
-  /// ([FoldableScaffold.maxWidthNavigation]).
+  /// (`FoldableScaffold.maxWidthNavigation`).
   final double wideRail;
 
   /// From this scaffold width the body and the secondary body can be shown

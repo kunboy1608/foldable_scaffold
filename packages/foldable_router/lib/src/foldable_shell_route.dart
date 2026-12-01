@@ -23,7 +23,7 @@ class FoldableShellState {
   /// Index, in [FoldableShellRoute.branches], of the branch currently shown.
   final int currentIndex;
 
-  /// Switches to the branch at [index], keeping its stack.
+  /// Switches to the branch at `index`, keeping its stack.
   ///
   /// A branch is built lazily: the first visit runs its redirects (and the
   /// redirects of the ancestors of the branch root) and opens the branch
@@ -153,12 +153,12 @@ abstract class FoldableShellRoute extends FoldableShellParent {
   ///
   /// Return a widget to show two panes. The widget is placed *below* the
   /// navigators of the branches and receives a [FoldablePanes] whose
-  /// [primary] frame (and [secondary] frame, when the stack of the tab has
-  /// at least two pages) the app must place inside its layout. The frames
-  /// take room and mark the rectangles the pages are drawn in; the pages
-  /// themselves keep their own navigator and only change place. If the app
-  /// never places [primary], or never places [secondary] while
-  /// [hasSecondary] is `true`, the router reports a [FlutterError] in debug
+  /// [FoldablePanes.primary] frame (and [FoldablePanes.secondary] frame, when
+  /// the stack of the tab has at least two pages) the app must place inside
+  /// its layout. The frames take room and mark the rectangles the pages are
+  /// drawn in; the pages themselves keep their own navigator and only change
+  /// place. If the app never places [FoldablePanes.primary], or never places
+  /// [FoldablePanes.secondary] while [FoldablePanes.hasSecondary] is `true`, the router reports a [FlutterError] in debug
   /// builds.
   ///
   /// Called once per tab, inside the area of that tab, and re-run when the

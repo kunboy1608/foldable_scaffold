@@ -269,8 +269,8 @@ class _BranchPage extends Page<Object?> {
   final WidgetBuilder contentBuilder;
   final FoldablePageTransitionsResolver pageTransitionsResolver;
 
-  /// Gọi khi route này bắt đầu hoặc kết thúc enter/exit transition:
-  /// shell dùng để công bố `FoldablePaneTransitionScope`.
+  /// Called when this route starts or ends its enter/exit transition: the
+  /// shell uses it to publish `FoldablePaneTransitionScope`.
   final VoidCallback onTransitionStatus;
 
   @override
@@ -297,8 +297,8 @@ class _BranchPageRoute<T> extends PageRoute<T> with FoldablePageRouteMixin<T> {
 
   final _BranchPage page;
 
-  /// Gọi khi route này bắt đầu/kết thúc transition: shell dùng để công bố
-  /// `FoldablePaneTransitionScope`.
+  /// Called when this route starts or ends a transition: the shell uses it
+  /// to publish `FoldablePaneTransitionScope`.
   final VoidCallback onTransitionStatus;
 
   @override
@@ -323,8 +323,8 @@ class _BranchPageRoute<T> extends PageRoute<T> with FoldablePageRouteMixin<T> {
         status == AnimationStatus.forward || status == AnimationStatus.reverse;
     if (now == _isTransitioning) return;
     _isTransitioning = now;
-    // Để layout của tab (qua FoldablePaneTransitionScope) phản ứng sau khung
-    // này thay vì giữa lúc overlay đang cập nhật.
+    // Let the layout of the tab (through FoldablePaneTransitionScope) react
+    // after this frame rather than while the overlay is updating.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       onTransitionStatus.call();
     });
@@ -797,11 +797,13 @@ class FoldableRouterDelegate extends RouterDelegate<Uri> with ChangeNotifier {
   }
 
   /// Where page transitions come from: the router's own resolver, or the
-  /// `package:flutter/material.dart` theme when the app gave none.
+  /// `package:material_ui` theme when the app gave none.
   FoldablePageTransitionsResolver get _transitions =>
-      router.pageTransitions ?? _sdkMaterialTransitions;
+      router.pageTransitions ?? _defaultMaterialTransitions;
 
-  static PageTransitionsBuilder _sdkMaterialTransitions(BuildContext context) {
+  static PageTransitionsBuilder _defaultMaterialTransitions(
+    BuildContext context,
+  ) {
     final ThemeData theme = Theme.of(context);
     return theme.pageTransitionsTheme.builders[theme.platform] ??
         switch (theme.platform) {
@@ -1584,9 +1586,9 @@ class FoldableRouterDelegate extends RouterDelegate<Uri> with ChangeNotifier {
       currentIndex: shell.current,
       goBranch: goBranch,
     );
-    // [BranchArea] là con trực tiếp của [FoldableShellState.child], nên
-    // trạng thái shell chỉ gán được khi state đã tồn tại; layout đọc state
-    // qua `FoldablePanes.shell` khi buildPanes chạy.
+    // [BranchArea] is a direct child of [FoldableShellState.child], so the
+    // shell state can only be assigned once it exists; the layout reads it
+    // through `FoldablePanes.shell` when buildPanes runs.
     area.shell = state;
     return FoldablePaneTransitionScope(
       transition: shell.transitions,
@@ -1606,9 +1608,9 @@ class FoldableRouterDelegate extends RouterDelegate<Uri> with ChangeNotifier {
     final PaneMetrics metrics = shell.panes[panes.branchIndex];
     final bool frameModeChanged = metrics.frameMode != hasLayout;
     metrics.frameMode = hasLayout;
-    // Nếu tab không còn layout bên trong (`null` từ buildPanes), xóa thông
-    // tin pane cũ trước khi các frame của khung này republish lại (hoặc
-    // không).
+    // Clear the old pane signals before the frames of this build publish
+    // them again (they do not when the tab no longer has a layout inside:
+    // `null` from buildPanes).
     metrics.resetScaffoldSignals();
     metrics
       ..hasSecondary = panes.hasSecondary
@@ -1875,9 +1877,9 @@ class FoldableRouterDelegate extends RouterDelegate<Uri> with ChangeNotifier {
       final Route<Object?>? route = entry.navigatorRoute;
       if (route is _BranchPageRoute<Object?>) route.syncPaneMode();
     }
-    // Một trang bắt đầu/kết thúc transition cũng được công bố qua
-    // [onTransitionStatus] của [_BranchPage]; gọi lại đây cho chắc giá trị
-    // không bị l saturated khi shell thay đổi branch.
+    // A page starting or ending a transition is also published through
+    // [onTransitionStatus] of [_BranchPage]; refresh here as well so the
+    // value does not go stale when the shell switches branch.
     _refreshTransitions(shell);
   }
 

@@ -2,7 +2,11 @@
 
 A small Navigation 2.0 router for Flutter. Routes are plain Dart classes, their
 constructor fields are the parameters, and guards are (optionally async)
-`redirect` methods. No code generation, no dependencies beyond Flutter.
+`redirect` methods. No code generation. Besides Flutter it only depends on
+[`foldable_core`](https://pub.dev/packages/foldable_core) (the pane signals it
+shares with `foldable_scaffold`, re-exported) and
+[`material_ui`](https://pub.dev/packages/material_ui) (the default page
+transitions).
 
 ## Usage
 
@@ -516,22 +520,23 @@ tablet, plus a full-screen page pushed above the shell).
 
 ## `material_ui` vs `flutter/material.dart`
 
-In Flutter 3.47+ `package:material_ui/material_ui.dart` and the SDK's
+`package:material_ui/material_ui.dart` and the SDK's
 `package:flutter/material.dart` are separate copies of Material with separate
-`Theme` classes. The router only depends on `widgets`; by default it reads
-page transitions from the SDK `Theme`. If your app uses `material_ui`, point
-the router at your own theme, otherwise your `pageTransitionsTheme` is ignored
-and a light layer flashes during transitions in dark mode:
+`Theme` classes. By default the router reads page transitions from the
+`material_ui` `Theme` (Cupertino slides on iOS and macOS, zoom elsewhere when
+the theme sets none). If your app is built on `package:flutter/material.dart`,
+point the router at that theme, otherwise your `pageTransitionsTheme` is
+ignored and a light layer flashes during transitions in dark mode:
 
 ```dart
-import 'package:material_ui/material_ui.dart' as ui;
+import 'package:flutter/material.dart' as m;
 
 final router = FoldableRouter(
   // ...
   pageTransitions: (context) {
-    final theme = ui.Theme.of(context);
+    final theme = m.Theme.of(context);
     return theme.pageTransitionsTheme.builders[theme.platform] ??
-        const ui.ZoomPageTransitionsBuilder();
+        const m.ZoomPageTransitionsBuilder();
   },
 );
 ```

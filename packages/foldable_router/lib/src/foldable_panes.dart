@@ -107,9 +107,9 @@ class FoldablePanes {
   /// The mutable layout state of the tab.
   final PaneMetrics metrics;
 
-  /// Trạng thái shell chứa panes này, có sẵn `currentIndex`/`goBranch` để
-  /// layout được trả về từ `buildPanes` (ví dụ `FoldableScaffold`) có thể
-  /// dựng navigation theo chi nhánh hiện tại.
+  /// The state of the shell holding these panes, with `currentIndex` and
+  /// `goBranch`, so that the layout returned by `buildPanes` (for example a
+  /// `FoldableScaffold`) can build its navigation for the current branch.
   final FoldableShellState shell;
 
   /// The frame of the left pane. Must be placed by the app.
@@ -147,22 +147,22 @@ class PaneMetrics {
   /// frame), after the panes and before the pages.
   final ValueNotifier<bool> twoPane = ValueNotifier<bool>(false);
 
-  /// Trang sẽ luôn được đặt vào hình chữ nhật của frame, bất kể stack có
-  /// bao nhiêu trang: true khi `buildPanes` trả về một layout (ví dụ
-  /// `FoldableScaffold`), false khi `buildPanes` trả về `null` (stack cổ
-  /// điển, trang lấp đầy vùng tab).
+  /// Whether pages are always placed in the rectangle of a frame, however
+  /// many pages the stack has: true when `buildPanes` returns a layout (for
+  /// example a `FoldableScaffold`), false when it returns `null` (the classic
+  /// stack, where the page fills the tab area).
   bool frameMode = false;
 
-  /// Thông tin bố cục pane do layout bên trong tab gửi về
-  /// (`FoldableScaffold` khi dùng), hoặc `PaneSignals.none` khi tab không
-  /// có layout bên trong. Router đọc thông tin này để đồng bộ `twoPane`
-  /// (hai pane chỉ khi cả hai đều hiển thị), trọng số trang và để trang
-  /// đọc được MediaQuery của pane.
+  /// The pane layout reported by the layout inside the tab (a
+  /// `FoldableScaffold` when one is used), or `PaneSignals.none` when the tab
+  /// has no such layout. The router reads it to keep `twoPane` in sync (two
+  /// panes only when both are visible), to weigh the pages, and to give each
+  /// page the MediaQuery of its pane.
   final ValueNotifier<PaneSignals> signals = ValueNotifier<PaneSignals>(
     PaneSignals.none,
   );
 
-  /// Thông tin pane đang chờ áp dụng sau khung hiện tại (xem
+  /// Pane signals waiting to be applied after the current frame (see
   /// [publishScaffold]).
   PaneSignals? _pendingSignals;
   bool _signalsPending = false;
@@ -297,11 +297,12 @@ class PaneMetrics {
   /// Whether a post-frame relayout of the slots is already scheduled.
   bool _slotsPending = false;
 
-  /// Đánh thức các slot trên hình chữ nhật mới sau khung hiện tại.
+  /// Wakes the slots up on the new rectangles after the current frame.
   ///
-  /// Không đánh thức ngay: [publish] có thể chạy giữa lượt layout của một
-  /// nút render khác (frame tự layout khi vùng tab không chạy), và gọi
-  /// `markNeedsLayout` trên một slot nằm ngoài cây đang layout là lỗi.
+  /// Not right away: [publish] can run in the middle of the layout of another
+  /// render object (a frame lays itself out when the tab area does not), and
+  /// calling `markNeedsLayout` on a slot outside the tree being laid out is
+  /// an error.
   void _scheduleSlotsRelayout() {
     if (_slotsPending || _disposed) return;
     _slotsPending = true;
@@ -321,11 +322,11 @@ class PaneMetrics {
     _disposed = true;
   }
 
-  /// Ghi nhận thông tin pane từ một frame vừa build.
+  /// Records the pane signals of a frame that was just built.
   ///
-  /// Không làm gì khi thông tin không đổi. Thông tin được áp dụng (và các
-  /// trang được xếp lại) sau khung hiện tại, tránh đánh thức widget giữa lúc
-  /// build/layout đang chạy.
+  /// Does nothing when they did not change. They are applied (and the pages
+  /// laid out again) after the current frame, so no widget is woken up in the
+  /// middle of a build or a layout.
   void publishScaffold(PaneSignals value, {FoldablePane? from}) {
     if (_disposed) return;
     // What this value replaces: the one waiting for the end of the frame if
@@ -362,14 +363,14 @@ class PaneMetrics {
       if (_disposed || pending == null) return;
       if (pending._sameAs(signals.value)) return;
       signals.value = pending;
-      // Một pane đổi trạng thái hiển thị: xếp lại trang trên hình chữ nhật
-      // mới ngay trong khung sau.
+      // A pane was shown or hidden: lay the pages out on the new rectangles
+      // in the next frame.
       _markSlotsNeedingLayout();
     });
   }
 
-  /// Xóa thông tin pane khi tab không còn layout bên trong (`null` từ
-  /// `buildPanes`).
+  /// Clears the pane signals when the tab no longer has a layout inside
+  /// (`buildPanes` returned `null`).
   void resetScaffoldSignals() => publishScaffold(PaneSignals.none);
 }
 
@@ -485,14 +486,15 @@ FoldablePane singleFrameFor(int position, PaneMetrics metrics) =>
     ? FoldablePane.secondary
     : FoldablePane.primary;
 
-/// Thông tin bố cục pane do layout bên trong tab gửi về, và qua đó router
-/// biết khi nào một hoặc hai pane đang thực sự hiển thị.
+/// The pane layout reported by the layout inside a tab, which tells the
+/// router when one or two panes are really visible.
 ///
-/// Được tạo bởi các frame ([PaneFrame]) từ `FoldablePaneLayout` và
-/// `FoldableScaffoldScope` (trong `foldable_core`) mà `FoldableScaffold`
-/// cung cấp quanh các pane của nó. Khi tab không dùng một layout có khai báo
-/// (một `Row` tự viết, hay `null`), [none] được dùng và router chạy theo quy
-/// tắc cổ điển (hai pane khi `buildPanes` trả về layout).
+/// Built by the frames ([PaneFrame]) from the `FoldablePaneLayout` and
+/// `FoldableScaffoldScope` (of `foldable_core`) that a `FoldableScaffold`
+/// provides around its panes. When the tab does not use a layout that
+/// declares its panes (a hand-written `Row`, or `null`), [none] is used and
+/// the router follows the classic rule (two panes when `buildPanes` returns a
+/// layout).
 @immutable
 class PaneSignals {
   const PaneSignals._({
@@ -506,7 +508,7 @@ class PaneSignals {
     this.secondaryMedia,
   });
 
-  /// Layout bên trong không khai báo pane (không có `FoldableScaffold`).
+  /// The layout inside does not declare its panes (no `FoldableScaffold`).
   static const PaneSignals none = PaneSignals._(
     hasScaffold: false,
     primaryVisible: true,
@@ -515,7 +517,7 @@ class PaneSignals {
     canSplit: false,
   );
 
-  /// Tạo thông tin từ một layout có khai báo pane.
+  /// Signals from a layout that declares its panes.
   factory PaneSignals.fromScaffold({
     required bool primaryVisible,
     required bool secondaryVisible,
@@ -699,10 +701,10 @@ class BranchArea extends StatefulWidget {
   /// Length of the stack of the current branch.
   final int stackLength;
 
-  /// Trạng thái shell chứa tab này, có sẵn cho layout qua
-  /// `FoldablePanes.shell`. Do [BranchArea] là con trực tiếp của
-  /// [FoldableShellState.child], không thể tham chiếu state trong initializer
-  /// list, nên gán sau khi state được tạo.
+  /// The state of the shell holding this tab, given to the layout through
+  /// `FoldablePanes.shell`. [BranchArea] is a direct child of
+  /// [FoldableShellState.child], so the state cannot be referenced in an
+  /// initializer list: it is assigned once the state exists.
   // ignore: must_be_immutable
   FoldableShellState? shell;
 
@@ -925,8 +927,9 @@ class PaneFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     context.dependOnInheritedWidgetOfExactType<PaneEpoch>();
-    // Thông tin do layout bên trong tab khai báo (FoldableScaffold), nếu có:
-    // pane nào đang hiển thị, axis, và MediaQuery mà layout dành cho pane.
+    // What the layout inside the tab declares (FoldableScaffold), if any:
+    // which panes are visible, the axis, and the MediaQuery it gives each
+    // pane.
     final FoldablePaneLayout? layout = FoldablePaneLayout.maybeOf(context);
     final FoldableScaffoldScope? scope = FoldableScaffoldScope.maybeOf(context);
     final MediaQueryData? media = MediaQuery.maybeOf(context);
@@ -967,8 +970,8 @@ class _RawPaneFrame extends LeafRenderObjectWidget {
   @override
   void updateRenderObject(BuildContext context, _RenderPaneFrame renderObject) {
     renderObject.updateMetrics(metrics, pane);
-    // Công bố thông tin pane (visible, axis, media) cho router ngay khi
-    // widget build, trước khi layout chạy, để trang biết ngay pane của mình.
+    // Publish the pane signals (visibility, axis, media) to the router as soon
+    // as the widget builds, before layout, so pages know their pane at once.
     renderObject.metrics.publishScaffold(signals, from: pane);
     // The area was rebuilt: measure again, even if the widget is unchanged.
     renderObject.markNeedsLayout();
@@ -1269,10 +1272,10 @@ class PanePageView extends StatelessWidget {
     );
   }
 
-  /// Bọc nội dung trang bằng môi trường của pane mà trang đang nằm trong:
-  /// MediaQuery mà layout (ví dụ `FoldableScaffold`) dành cho pane, và các
-  /// scope `FoldablePaneLayout`/`FoldableScaffoldScope` để chính trang đọc
-  /// được pane nào đang hiện, axis và `canSplit`.
+  /// Wraps the content of a page in the environment of the pane it is in:
+  /// the MediaQuery the layout (for example a `FoldableScaffold`) gives that
+  /// pane, and the `FoldablePaneLayout`/`FoldableScaffoldScope` scopes so the
+  /// page itself can read which panes are visible, the axis and `canSplit`.
   Widget _wrapPaneEnvironment(BuildContext context, Widget child) {
     final PaneSignals signals = metrics.signals.value;
     if (!signals.hasScaffold) return child;

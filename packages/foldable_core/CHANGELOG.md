@@ -1,3 +1,8 @@
+## 1.0.0
+
+First stable release: the API now follows semantic versioning. It contains
+every change of the prereleases below (`0.1.0-dev.2` was never published).
+
 ## 0.1.0-dev.2
 
 Changed:

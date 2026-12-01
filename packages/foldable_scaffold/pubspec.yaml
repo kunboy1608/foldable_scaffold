@@ -1,9 +1,9 @@
 name: foldable_scaffold
 resolution: workspace
 description: >-
-  Experimental. Two-pane Scaffold for foldables, tablets and desktop: resizable divider,
+  Two-pane Scaffold for foldables, tablets and desktop: resizable divider,
   animated panes. An optional iOS plugin reads the fold of iPhone Duo.
-version: 0.1.0-dev.10
+version: 1.0.0
 repository: https://github.com/kunboy1608/foldable_scaffold/tree/main/packages/foldable_scaffold
 
 environment:
@@ -13,7 +13,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  foldable_core: ^0.1.0-dev.2
+  flutter_web_plugins:
+    sdk: flutter
+  foldable_core: ^1.0.0
   material_ui: ^1.1.0
   meta: ^1.18.0
 
@@ -27,6 +29,23 @@ flutter:
     platforms:
       ios:
         pluginClass: FoldableScaffoldPlugin
+      # Only iOS has native code. The other platforms register a Dart class
+      # that does nothing, so the package supports (and is listed for) all six.
+      android:
+        dartPluginClass: FoldableScaffoldPluginStub
+        dartFileName: src/foldable_scaffold_plugin_stub.dart
+      macos:
+        dartPluginClass: FoldableScaffoldPluginStub
+        dartFileName: src/foldable_scaffold_plugin_stub.dart
+      windows:
+        dartPluginClass: FoldableScaffoldPluginStub
+        dartFileName: src/foldable_scaffold_plugin_stub.dart
+      linux:
+        dartPluginClass: FoldableScaffoldPluginStub
+        dartFileName: src/foldable_scaffold_plugin_stub.dart
+      web:
+        pluginClass: FoldableScaffoldWeb
+        fileName: src/foldable_scaffold_web.dart
 
 topics:
   - foldable

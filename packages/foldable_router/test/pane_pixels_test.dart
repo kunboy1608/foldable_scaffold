@@ -849,36 +849,34 @@ void main() {
     variant: panePlatforms,
   );
 
-  testWidgets(
-    'M3 a pop that interrupts a push settles exactly',
-    (tester) async {
-      setSize(tester, 1400, 900);
-      final Screenshot two = await directImage(tester, const [
-        AItemRoute(id: '1'),
-      ]);
-      final Screenshot three = await directImage(tester, const [
-        ASubRoute(id: '42'),
-      ]);
+  testWidgets('M3 a pop that interrupts a push settles exactly', (
+    tester,
+  ) async {
+    setSize(tester, 1400, 900);
+    final Screenshot two = await directImage(tester, const [
+      AItemRoute(id: '1'),
+    ]);
+    final Screenshot three = await directImage(tester, const [
+      ASubRoute(id: '42'),
+    ]);
 
-      final router = await pumpApp(tester);
-      await router.open(const AItemRoute(id: '1'));
-      await tester.pumpAndSettle();
+    final router = await pumpApp(tester);
+    await router.open(const AItemRoute(id: '1'));
+    await tester.pumpAndSettle();
 
-      await router.open(const ASubRoute(id: '42'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 60));
-      router.pop();
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('page a-42')), findsNothing);
-      expect((await capture(tester)).diff(two), 0);
+    await router.open(const ASubRoute(id: '42'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('page a-42')), findsNothing);
+    expect((await capture(tester)).diff(two), 0);
 
-      // The next push is not affected by the interrupted one.
-      await router.open(const ASubRoute(id: '42'));
-      await tester.pumpAndSettle();
-      expect((await capture(tester)).diff(three), 0);
-    },
-    variant: panePlatforms,
-  );
+    // The next push is not affected by the interrupted one.
+    await router.open(const ASubRoute(id: '42'));
+    await tester.pumpAndSettle();
+    expect((await capture(tester)).diff(three), 0);
+  }, variant: panePlatforms);
 
   // -------------------------------------------------------------------------
   // Page state survives pane moves and mode changes (requirement 3).

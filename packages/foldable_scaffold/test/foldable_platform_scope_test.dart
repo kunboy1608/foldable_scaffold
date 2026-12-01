@@ -156,43 +156,47 @@ void main() {
       }, variant: TargetPlatformVariant.only(platform));
     }
 
-    testWidgets('returns its child as it is, and never touches the channel', (
-      tester,
-    ) async {
-      final calls = <MethodCall>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        const MethodChannel(ChannelFoldablePlatformSource.methodChannelName),
-        (call) async {
-          calls.add(call);
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+    testWidgets(
+      'returns its child as it is, and never touches the channel',
+      (tester) async {
+        final calls = <MethodCall>[];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
           const MethodChannel(ChannelFoldablePlatformSource.methodChannelName),
-          null,
-        ),
-      );
-      const child = SizedBox(key: Key('child'));
-      await tester.pumpWidget(
-        const Directionality(
-          textDirection: TextDirection.ltr,
-          child: FoldablePlatformScope(child: child),
-        ),
-      );
-      tester.binding.handleMetricsChanged();
-      await _flush(tester);
+          (call) async {
+            calls.add(call);
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            const MethodChannel(
+              ChannelFoldablePlatformSource.methodChannelName,
+            ),
+            null,
+          ),
+        );
+        const child = SizedBox(key: Key('child'));
+        await tester.pumpWidget(
+          const Directionality(
+            textDirection: TextDirection.ltr,
+            child: FoldablePlatformScope(child: child),
+          ),
+        );
+        tester.binding.handleMetricsChanged();
+        await _flush(tester);
 
-      expect(find.byKey(const Key('child')), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(FoldablePlatformScope),
-          matching: find.byType(FoldableVerticalBarScope),
-        ),
-        findsNothing,
-      );
-      expect(calls, isEmpty);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+        expect(find.byKey(const Key('child')), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(FoldablePlatformScope),
+            matching: find.byType(FoldableVerticalBarScope),
+          ),
+          findsNothing,
+        );
+        expect(calls, isEmpty);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
   });
 
   group('on iOS', () {

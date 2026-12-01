@@ -284,7 +284,7 @@ class LabHomePage extends StatelessWidget {
                 ratio: 1.5,
                 flag: true,
                 at: DateTime(2026, 1, 2, 3, 4, 5),
-                note: 'xin chào & tạm biệt',
+                note: 'café & crème',
               ),
             ),
             child: const Text('open(TypedRoute) - one param per type'),

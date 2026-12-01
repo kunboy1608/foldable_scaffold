@@ -1,3 +1,15 @@
+## 1.0.0
+
+First stable release: the API now follows semantic versioning. It contains
+every change of the prereleases below (`0.1.0-dev.2` to `0.1.0-dev.10` were
+never published).
+
+* Requires `foldable_core: ^1.0.0`.
+* The plugin is declared for Android, iOS, macOS, Windows, Linux and web.
+  Only iOS has native code (the fold of iPhone Duo); the other platforms
+  register a Dart class that does nothing, and `FoldablePlatformScope` stays
+  idle there as before.
+
 ## 0.1.0-dev.10
 
 Changed (behaviour, breaking in the pre-release):

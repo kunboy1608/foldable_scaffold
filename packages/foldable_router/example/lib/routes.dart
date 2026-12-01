@@ -53,7 +53,7 @@ class MainShellRoute extends FoldableShellRoute {
               ? panes.secondary
               : const Center(
                   key: Key('no-user-selected'),
-                  child: Text('Chọn một người dùng'),
+                  child: Text('Select a user'),
                 ),
         ),
       ],
