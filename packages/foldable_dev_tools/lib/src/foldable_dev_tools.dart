@@ -1,14 +1,15 @@
 import 'dart:math' as math;
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
-import 'package:foldable_router/foldable_router.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart' show timeDilation;
+import 'package:foldable_router/foldable_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'foldable_dev_tools_controller.dart';
 
 /// Exposes a [FoldableDevToolsController] to the widgets below, like
-/// `FoldablePaneLayoutObserver`.
+/// [FoldablePaneLayoutObserver].
 class FoldableDevToolsScope
     extends InheritedNotifier<FoldableDevToolsController> {
   const FoldableDevToolsScope({
@@ -27,14 +28,23 @@ class FoldableDevToolsScope
 
 /// An in-app overlay for developing foldable layouts.
 ///
-/// Wrap the app *inside* `MaterialApp.builder`, so the overlay can use the
-/// app's theme:
+/// Put it in `MaterialApp.builder`, so it can use the app's theme, and put
+/// the `FoldableBreakpointsScope` of the app *below* it, so the breakpoints
+/// follow the platform of the simulated device:
 ///
 /// ```dart
-/// MaterialApp(
+/// MaterialApp.router(
+///   routerConfig: router.routerConfig,
 ///   builder: (context, child) => FoldableDevTools(
-///     router: router, // optional: logs push/pop/open
-///     child: child!,
+///     router: router, // optional: logs the navigations
+///     child: Builder(
+///       builder: (context) => FoldableBreakpointsScope(
+///         breakpoints: FoldableBreakpoints.forPlatform(
+///           Theme.of(context).platform,
+///         ),
+///         child: child!,
+///       ),
+///     ),
 ///   ),
 /// )
 /// ```
@@ -43,13 +53,15 @@ class FoldableDevToolsScope
 /// panel where you can:
 ///
 /// * pretend the window is a phone, a closed or open foldable, a tablet or a
-///   desktop, or drag a custom width and height;
-/// * draw a hinge over the simulated screen and move it;
-/// * slow every pane and page animation down;
-/// * read the current pane layout (with `FoldablePaneLayoutObserver`) and the
-///   navigation log.
+///   desktop window (with the platform of that device), or drag a custom
+///   width and height;
+/// * simulate a hinge or a fold, vertical or horizontal, that the app sees in
+///   `MediaQuery.displayFeatures`;
+/// * slow every animation down;
+/// * read the current pane layout (with [FoldablePaneLayoutObserver]) and the
+///   navigation log of the [router].
 ///
-/// It does nothing in release builds: only the [child] is shown.
+/// It does nothing in release and profile builds: only the [child] is shown.
 class FoldableDevTools extends StatefulWidget {
   const FoldableDevTools({
     required this.child,
@@ -66,11 +78,11 @@ class FoldableDevTools extends StatefulWidget {
   /// State of the overlay. One is created (and disposed) when omitted.
   final FoldableDevToolsController? controller;
 
-  /// Router to log navigations from. Optional.
-  final FoldableRouterBase? router;
+  /// The router whose navigations are logged. Optional.
+  final FoldableRouter? router;
 
-  /// Whether the overlay is available at all. Defaults to true; it is also
-  /// disabled in release builds.
+  /// Whether the overlay is available at all. Defaults to true; it is always
+  /// off outside debug builds.
   final bool enabled;
 
   /// Whether the small button that opens the panel is shown.
@@ -81,78 +93,114 @@ class FoldableDevTools extends StatefulWidget {
 }
 
 class _FoldableDevToolsState extends State<FoldableDevTools> {
-  late final FoldableDevToolsController _controller =
-      widget.controller ?? FoldableDevToolsController();
+  FoldableDevToolsController? _ownController;
 
-  bool get _ownsController => widget.controller == null;
+  FoldableDevToolsController get _controller =>
+      widget.controller ?? (_ownController ??= FoldableDevToolsController());
+
+  bool get _active => kDebugMode && widget.enabled;
+
+  /// Whether this overlay changed [timeDilation], and so must put it back.
+  bool _dilated = false;
 
   @override
   void initState() {
     super.initState();
-    widget.router?.addObserver(_controller);
+    _controller.addListener(_syncTimeDilation);
+    _listenTo(widget.router);
   }
 
   @override
   void didUpdateWidget(FoldableDevTools oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.router != widget.router) {
-      oldWidget.router?.removeObserver(_controller);
-      widget.router?.addObserver(_controller);
+    final FoldableDevToolsController old =
+        oldWidget.controller ?? _ownController!;
+    if (old != _controller) {
+      old.removeListener(_syncTimeDilation);
+      _controller.addListener(_syncTimeDilation);
     }
+    if (oldWidget.router != widget.router) {
+      oldWidget.router?.removeListener(_onNavigation);
+      _listenTo(widget.router);
+    }
+    _syncTimeDilation();
   }
 
   @override
   void dispose() {
-    widget.router?.removeObserver(_controller);
-    if (_ownsController) _controller.dispose();
+    widget.router?.removeListener(_onNavigation);
+    _controller.removeListener(_syncTimeDilation);
+    _ownController?.dispose();
+    if (_dilated) timeDilation = 1;
     super.dispose();
+  }
+
+  void _listenTo(FoldableRouter? router) {
+    if (router == null) return;
+    router.addListener(_onNavigation);
+    // The router may already show a stack: log it as the starting point.
+    if (router.stack.isNotEmpty || router.location != null) _onNavigation();
+  }
+
+  void _onNavigation() {
+    final router = widget.router;
+    if (router == null || !_active) return;
+    _controller.recordNavigation(
+      location: router.location,
+      stack: router.stack,
+    );
+  }
+
+  void _syncTimeDilation() {
+    final bool slow = _active && _controller.slowMotion;
+    if (slow) {
+      final double factor = _controller.slowMotionFactor;
+      if (timeDilation != factor) timeDilation = factor;
+      _dilated = true;
+    } else if (_dilated) {
+      timeDilation = 1;
+      _dilated = false;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     // Release safe: the overlay is a development tool.
-    if (!kDebugMode || !widget.enabled) return widget.child;
+    if (!_active) return widget.child;
 
     return FoldableDevToolsScope(
       controller: _controller,
-      child: FoldableMotion(
-        scale: (duration) => _controller.slowMotion
-            ? duration * _controller.slowMotionFactor
-            : duration,
-        child: ListenableBuilder(
-          listenable: _controller,
-          builder: (context, _) {
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: _SimulatedViewport(
-                    controller: _controller,
-                    child: widget.child,
-                  ),
+      child: ListenableBuilder(
+        listenable: _controller,
+        builder: (context, _) {
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: _SimulatedViewport(
+                  controller: _controller,
+                  child: widget.child,
                 ),
-                // Material widgets such as Slider and Tooltip need an
-                // Overlay. The app below already has the navigator's one, but
-                // this overlay sits above the navigator, so it brings its own.
-                Positioned.fill(
-                  child: _DevToolsChrome(
-                    controller: _controller,
-                    showButton: widget.showButton,
-                  ),
+              ),
+              Positioned.fill(
+                child: _DevToolsChrome(
+                  controller: _controller,
+                  showButton: widget.showButton,
                 ),
-              ],
-            );
-          },
-        ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
-/// Reports the pane layout of the [FoldableScaffold] it is placed in to the
+/// Reports the pane layout of the `FoldableScaffold` it is placed in to the
 /// closest [FoldableDevTools].
 ///
 /// Put it anywhere inside the scaffold, for example as the first child of the
-/// body. It draws nothing.
+/// body. It draws nothing. With `foldable_router`, every page already sits in
+/// the environment of its pane, so the observer can also go in a page.
 class FoldablePaneLayoutObserver extends StatelessWidget {
   const FoldablePaneLayoutObserver({super.key});
 
@@ -166,7 +214,10 @@ class FoldablePaneLayoutObserver extends StatelessWidget {
     final info = FoldablePaneInfo(
       primaryVisible: layout.primaryVisible,
       secondaryVisible: layout.secondaryVisible,
+      axis: layout.axis,
       canSplit: FoldableScaffoldScope.maybeOf(context)?.canSplit ?? false,
+      breakpoints: FoldableBreakpointsScope.maybeOf(context),
+      fold: FoldableFold.maybeOf(context),
       width: size.width,
       height: size.height,
     );
@@ -249,9 +300,21 @@ class _SimulatedViewport extends StatelessWidget {
     final thickness = mode == FoldableHingeMode.hinge
         ? controller.hingeThickness
         : 0.0;
-    final left = size.width * controller.hingePosition - thickness / 2;
+    final Rect bounds = controller.hingeAxis == Axis.vertical
+        ? Rect.fromLTWH(
+            size.width * controller.hingePosition - thickness / 2,
+            0,
+            thickness,
+            size.height,
+          )
+        : Rect.fromLTWH(
+            0,
+            size.height * controller.hingePosition - thickness / 2,
+            size.width,
+            thickness,
+          );
     return DisplayFeature(
-      bounds: Rect.fromLTWH(left, 0, thickness, size.height),
+      bounds: bounds,
       type: mode == FoldableHingeMode.hinge
           ? DisplayFeatureType.hinge
           : DisplayFeatureType.fold,
@@ -266,6 +329,17 @@ class _SimulatedViewport extends StatelessWidget {
     final viewport = controller.viewport;
     if (viewport == null && !controller.showHinge) return child;
 
+    final TargetPlatform? platform = viewport?.platform;
+    final ThemeData theme = Theme.of(context);
+    // The app sees the platform of the simulated device: its breakpoints,
+    // navigation placement and page transitions follow it.
+    final Widget app = platform == null || platform == theme.platform
+        ? child
+        : Theme(
+            data: theme.copyWith(platform: platform),
+            child: child,
+          );
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = viewport == null
@@ -275,6 +349,7 @@ class _SimulatedViewport extends StatelessWidget {
                 math.min(viewport.size.height, constraints.maxHeight),
               );
         final hinge = controller.showHinge ? _feature(size) : null;
+        final bool vertical = controller.hingeAxis == Axis.vertical;
         final content = SizedBox(
           width: size.width,
           height: size.height,
@@ -286,14 +361,16 @@ class _SimulatedViewport extends StatelessWidget {
             ),
             child: Stack(
               children: [
-                Positioned.fill(child: child),
+                Positioned.fill(child: app),
                 if (hinge != null)
                   Positioned(
-                    left: hinge.bounds.left,
-                    top: 0,
-                    bottom: 0,
-                    // A fold has no width: draw a crease.
-                    width: math.max(hinge.bounds.width, 2),
+                    left: vertical ? hinge.bounds.left : 0,
+                    top: vertical ? 0 : hinge.bounds.top,
+                    // A fold has no thickness: draw a crease.
+                    width: vertical ? math.max(hinge.bounds.width, 2) : null,
+                    height: vertical ? null : math.max(hinge.bounds.height, 2),
+                    right: vertical ? null : 0,
+                    bottom: vertical ? 0 : null,
                     child: IgnorePointer(
                       child: ColoredBox(
                         color: Colors.black.withValues(
@@ -309,10 +386,15 @@ class _SimulatedViewport extends StatelessWidget {
           ),
         );
         if (viewport == null) return content;
-        return Center(
+        // Top left, not centered: on a device the window starts at the origin,
+        // and a scaffold measures where its panes are on the screen to place
+        // them around a horizontal hinge, whose bounds are in window
+        // coordinates. An offset window would put the panes beside the hinge.
+        return Align(
+          alignment: Alignment.topLeft,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              border: Border.all(color: Theme.of(context).colorScheme.outline),
+              border: Border.all(color: theme.colorScheme.outline),
             ),
             child: ClipRect(child: content),
           ),
@@ -392,6 +474,9 @@ class _Panel extends StatelessWidget {
                       child: SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Slow motion'),
+                        subtitle: Text(
+                          '${controller.slowMotionFactor.round()}× slower',
+                        ),
                         value: controller.slowMotion,
                         onChanged: (value) => controller.slowMotion = value,
                       ),
@@ -403,7 +488,7 @@ class _Panel extends StatelessWidget {
                     _Section(
                       title: 'Navigation',
                       trailing: TextButton(
-                        onPressed: controller.clearEvents,
+                        onPressed: controller.clearNavigations,
                         child: const Text('Clear'),
                       ),
                       child: _NavigationLog(controller: controller),
@@ -485,7 +570,8 @@ class _ViewportControls extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             '${viewport.size.width.round()} × '
-            '${viewport.size.height.round()}',
+            '${viewport.size.height.round()}'
+            '${viewport.platform == null ? '' : ', ${viewport.platform!.name}'}',
           ),
           _NumberSlider(
             label: 'Width',
@@ -498,7 +584,7 @@ class _ViewportControls extends StatelessWidget {
           _NumberSlider(
             label: 'Height',
             value: viewport.size.height,
-            min: 400,
+            min: 280,
             max: 1400,
             onChanged: (value) =>
                 controller.setViewportSize(Size(viewport.size.width, value)),
@@ -528,7 +614,7 @@ class _HingeControls extends StatelessWidget {
           value: controller.showHinge,
           onChanged: (value) => controller.showHinge = value,
         ),
-        if (controller.showHinge)
+        if (controller.showHinge) ...[
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -541,7 +627,23 @@ class _HingeControls extends StatelessWidget {
                 ),
             ],
           ),
-        if (controller.showHinge)
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                label: const Text('Vertical'),
+                selected: controller.hingeAxis == Axis.vertical,
+                onSelected: (_) => controller.hingeAxis = Axis.vertical,
+              ),
+              ChoiceChip(
+                label: const Text('Horizontal'),
+                selected: controller.hingeAxis == Axis.horizontal,
+                onSelected: (_) => controller.hingeAxis = Axis.horizontal,
+              ),
+            ],
+          ),
           _NumberSlider(
             label: 'Position',
             value: controller.hingePosition * 100,
@@ -550,16 +652,16 @@ class _HingeControls extends StatelessWidget {
             suffix: '%',
             onChanged: (value) => controller.hingePosition = value / 100,
           ),
-        if (controller.showHinge &&
-            controller.hingeMode == FoldableHingeMode.hinge)
-          _NumberSlider(
-            label: 'Width',
-            value: controller.hingeThickness,
-            min: 8,
-            max: 80,
-            suffix: ' px',
-            onChanged: (value) => controller.hingeThickness = value,
-          ),
+          if (controller.hingeMode == FoldableHingeMode.hinge)
+            _NumberSlider(
+              label: 'Size',
+              value: controller.hingeThickness,
+              min: 8,
+              max: 80,
+              suffix: ' px',
+              onChanged: (value) => controller.hingeThickness = value,
+            ),
+        ],
       ],
     );
   }
@@ -575,26 +677,43 @@ class _PaneReport extends StatelessWidget {
     final pane = controller.pane;
     if (pane == null) {
       return const Text(
-        'Add FoldablePaneLayoutObserver inside the scaffold to see its panes.',
+        'Add a FoldablePaneLayoutObserver inside a FoldableScaffold to see '
+        'its panes.',
       );
     }
     final mode = switch ((pane.primaryVisible, pane.secondaryVisible)) {
-      (true, true) => 'Split',
+      (true, true) =>
+        pane.axis == Axis.horizontal ? 'Split, side by side' : 'Split, stacked',
       (true, false) => 'Single, body',
       (false, true) => 'Single, secondary',
       (false, false) => 'None',
     };
+    final breakpoints = pane.breakpoints;
+    final fold = pane.fold;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Mode: $mode'),
-        Text('Body: ${pane.primaryVisible ? 'shown' : 'hidden'}'),
-        Text('Secondary: ${pane.secondaryVisible ? 'shown' : 'hidden'}'),
         Text('Can split: ${pane.canSplit ? 'yes' : 'no'}'),
-        Text('Size: ${pane.width.round()} × ${pane.height.round()}'),
+        Text('Window: ${pane.width.round()} × ${pane.height.round()}'),
+        if (breakpoints != null)
+          Text(
+            'Split from: ${_number(breakpoints.split)} wide'
+            '${breakpoints.splitMinShortestSide > 0 ? ', ${_number(breakpoints.splitMinShortestSide)} short side' : ''}',
+          ),
+        Text(
+          fold == null
+              ? 'Fold: none'
+              : 'Fold: ${fold.isVertical ? 'vertical' : 'horizontal'} at '
+                    '${fold.center.round()}, '
+                    '${fold.isSeparating ? 'separating' : 'flat'}',
+        ),
       ],
     );
   }
+
+  static String _number(double value) =>
+      value.isFinite ? value.round().toString() : 'never';
 }
 
 class _NavigationLog extends StatelessWidget {
@@ -604,18 +723,24 @@ class _NavigationLog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final events = controller.events.reversed.take(8).toList();
-    if (events.isEmpty) return const Text('No navigation yet.');
+    final navigations = controller.navigations.reversed.take(8).toList();
+    if (navigations.isEmpty) {
+      return const Text(
+        'No navigation yet. Give FoldableDevTools the router to log them.',
+      );
+    }
+    final style = Theme.of(context).textTheme.bodySmall;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final event in events)
+        for (final record in navigations)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Text(
-              '${event.kind.name} ${event.uri} '
-              '(branch ${event.branch}, ${event.depth} pages)',
-              style: Theme.of(context).textTheme.bodySmall,
+              '${record.kind.name} ${record.location ?? '(none)'} '
+              '(${record.stack.length} '
+              '${record.stack.length == 1 ? 'route' : 'routes'})',
+              style: style,
             ),
           ),
       ],

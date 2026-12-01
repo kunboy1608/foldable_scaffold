@@ -6,7 +6,7 @@ File này để một phiên Claude mới (hoặc người mới) tiếp tục c
 
 Làm `foldable_scaffold` thành một Scaffold hai pane "chuẩn" như `Scaffold` của Flutter, và hỗ trợ **iPhone Duo** (màn hình gập hai màn của Apple, HIG: https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo). Package còn pre-release nên **được phép đổi API phá vỡ** mà không cần báo trước.
 
-Workspace (melos): `packages/foldable_scaffold` (package này), `foldable_core`, `foldable_router`, `foldable_dev_tools`. **`foldable_dev_tools` hỏng từ trước, bỏ qua.** Test của `foldable_router/example` fail từ trước ("Cycle in the parent chain"), không liên quan.
+Workspace (melos): `packages/foldable_scaffold` (package này), `foldable_core`, `foldable_router`, `foldable_dev_tools`. Example dùng chung router + scaffold nằm ở `foldable_dev_tools/example` (chuyển từ `foldable_router/example/lib/with_scaffold.dart`).
 
 ## 2. Quy ước làm việc với người dùng
 
@@ -33,7 +33,7 @@ $F/dart doc --dry-run; rm -rf doc         # phải 0 warning; xoá doc/ do lện
 
 Mốc gần nhất: package 486 test, example 12, foldable_router 238, foldable_core 4, tất cả pass (foldable_router/example: 34 pass, 10 fail sẵn trong `app_test.dart`, cùng tập với trước).
 
-Pane đang co/mở (extent giữa 0 và đích) được layout ít nhất `minBodySize` và giữ bề rộng lúc bắt đầu đóng / bề rộng đích lúc mở (`_updateSlideExtents` → `FoldablePaneLayoutDelegate.primary/secondarySlideExtent`), neo cạnh phía divider, trượt ra dưới `ClipRect`; pane ẩn hẳn vẫn rộng 0. `secondaryBody` bị gỡ (null) được giữ (`_leavingSecondaryBody`) tới khi pane trượt hết. Với `extendBody`, phần dưới rail chuyển dần sang pane còn lại (`paneReaches` thay `paneOuterEdges`). Router cắt trang theo phần frame nhìn thấy (`PaneMetrics.visibleRectFor`); trang dưới giữ tắt parallax tới khi secondary animation bắt đầu lúc còn hai pane dừng (`_BranchPageRoute._holdsParallax`). Test liên tục từng khung: `test/foldable_scaffold_close_secondary_test.dart`, `foldable_router/example/test/with_scaffold_pop_test.dart`.
+Pane đang co/mở (extent giữa 0 và đích) được layout ít nhất `minBodySize` và giữ bề rộng lúc bắt đầu đóng / bề rộng đích lúc mở (`_updateSlideExtents` → `FoldablePaneLayoutDelegate.primary/secondarySlideExtent`), neo cạnh phía divider, trượt ra dưới `ClipRect`; pane ẩn hẳn vẫn rộng 0. `secondaryBody` bị gỡ (null) được giữ (`_leavingSecondaryBody`) tới khi pane trượt hết. Với `extendBody`, phần dưới rail chuyển dần sang pane còn lại (`paneReaches` thay `paneOuterEdges`). Router cắt trang theo phần frame nhìn thấy (`PaneMetrics.visibleRectFor`); trang dưới giữ tắt parallax tới khi secondary animation bắt đầu lúc còn hai pane dừng (`_BranchPageRoute._holdsParallax`). Test liên tục từng khung: `test/foldable_scaffold_close_secondary_test.dart`, `foldable_dev_tools/example/test/shell_pop_test.dart`.
 
 ## 4. Cấu trúc code (`lib/src`)
 

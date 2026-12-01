@@ -2,18 +2,19 @@ import 'package:flutter/widgets.dart';
 
 /// Scales the duration of the animations of the widgets below it.
 ///
-/// `foldable_dev_tools` uses it for slow motion, and tests can use it to make
-/// transitions instant:
+/// `FoldableScaffold` reads it with [FoldableMotion.of] for its pane
+/// animations, so a test can make them instant or an app slow them down:
 ///
 /// ```dart
 /// FoldableMotion(
 ///   scale: (duration) => duration * 5,
-///   child: FoldableDevTools(child: MyApp()),
+///   child: MyApp(),
 /// )
 /// ```
 ///
-/// `FoldableScaffold` (and `FoldableNavigator` in `foldable_router`) read it
-/// with [FoldableMotion.of].
+/// It does not reach the page transitions of `foldable_router`; to slow every
+/// animation down, use `timeDilation` (the slow motion of
+/// `foldable_dev_tools` does).
 class FoldableMotion extends InheritedWidget {
   const FoldableMotion({required this.scale, required super.child, super.key});
 

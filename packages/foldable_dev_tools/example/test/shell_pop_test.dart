@@ -1,4 +1,4 @@
-// Popping the detail page of the Users tab of `with_scaffold.dart` while it
+// Popping the detail page of the Users tab of the example while it
 // shows two panes: the list stays where it is (and grows when the layout goes
 // to one pane), the detail leaves from its pane, frame by frame, with nothing
 // jumping at the start or at the end.
@@ -6,9 +6,9 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_router/foldable_router.dart';
-import 'package:foldable_router_example/pages/users_pages.dart';
-import 'package:foldable_router_example/session.dart';
-import 'package:foldable_router_example/with_scaffold.dart';
+import 'package:foldable_dev_tools_example/pages/users_pages.dart';
+import 'package:foldable_dev_tools_example/session.dart';
+import 'package:foldable_dev_tools_example/main.dart';
 import 'package:material_ui/material_ui.dart';
 
 late FoldableRouter router;
@@ -64,7 +64,7 @@ Future<void> pumpUser(WidgetTester tester, Size size) async {
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
   router = createRouter();
-  await tester.pumpWidget(WithScaffoldApp(router: router));
+  await tester.pumpWidget(DevToolsExampleApp(router: router));
   await settle(tester);
   final Future<void> opened = router.open(const UserRoute(id: '7'));
   await settle(tester);

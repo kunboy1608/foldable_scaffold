@@ -4,10 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:foldable_router/foldable_router.dart';
 
-import 'package:foldable_router_example/session.dart';
-import 'package:foldable_router_example/pages/home_page.dart';
-import 'package:foldable_router_example/pages/users_pages.dart';
-import 'package:foldable_router_example/with_scaffold.dart';
+import 'package:foldable_dev_tools_example/session.dart';
+import 'package:foldable_dev_tools_example/pages/home_page.dart';
+import 'package:foldable_dev_tools_example/pages/users_pages.dart';
+import 'package:foldable_dev_tools_example/main.dart';
 
 const Size _wide = Size(1200, 800);
 const Size _narrow = Size(500, 800);
@@ -327,7 +327,7 @@ void main() {
       tester.view.viewPadding = const FakeViewPadding(top: 40, bottom: 48);
       addTearDown(tester.view.reset);
       router = createRouter();
-      await tester.pumpWidget(WithScaffoldApp(router: router));
+      await tester.pumpWidget(DevToolsExampleApp(router: router));
       await settle(tester);
       await openRoute(tester, const UserRoute(id: '7'));
       expect(paneLayoutOf(tester).primaryVisible, isTrue);

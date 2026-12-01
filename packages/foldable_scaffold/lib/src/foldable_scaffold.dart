@@ -19,7 +19,7 @@ import 'foldable_scaffold_theme.dart';
 /// A [Scaffold] with two panes: a body and a secondary body.
 ///
 /// The scaffold only takes care of the layout. Who fills the panes is up to
-/// you: `FoldableNavigator` in `foldable_router` puts a page stack in them,
+/// you: `FoldableRouter` in `foldable_router` puts a page stack in them,
 /// but any two widgets work.
 ///
 /// Layout, by available width (the numbers are the [FoldableBreakpoints] of the
@@ -43,14 +43,14 @@ import 'foldable_scaffold_theme.dart';
 /// ### The hidden pane
 ///
 /// A pane that is not shown is never taken out of the tree: its widgets keep
-/// their state (a `FoldableNavigator` page stack, a scroll position, text being
+/// their state (a `FoldableRouter` page stack, a scroll position, text being
 /// typed) and are shown again instantly with nothing lost. It is only laid out
 /// at zero width. To make sure nothing of it is seen or reached while it has no
 /// width, the hidden pane does not take focus (keyboard or screen reader), is
 /// left out of the semantics tree, does not take pointer events, and its
 /// tickers (animations) are muted. This applies once the pane has actually
 /// collapsed to zero width: a pane that is sliding in or out still has a
-/// non-zero width and stays fully live, so the slide of `FoldableNavigator` is
+/// non-zero width and stays fully live, so the slide of `FoldableRouter` is
 /// never cut short.
 ///
 /// The navigation goes where [navigationPlacement] says: below the panes
@@ -121,9 +121,9 @@ import 'foldable_scaffold_theme.dart';
 /// [bottomNavigationBarBuilder]. A slot takes one or the other, not both.
 ///
 /// Switching the one visible pane is instant while [paneTransition] is true,
-/// so a page slide (`FoldableNavigator`) does not run a pane resize on top of
+/// so a page slide (`FoldableRouter`) does not run a pane resize on top of
 /// it. [FoldablePaneTransitionScope] provides the same signal automatically
-/// when the scaffold is built inside a `FoldableNavigator`.
+/// when the scaffold is built inside a `FoldableRouter`.
 class FoldableScaffold extends StatefulWidget {
   const FoldableScaffold({
     super.key,
@@ -598,7 +598,7 @@ class FoldableScaffold extends StatefulWidget {
   /// the secondary body still build; only the pane geometry stops animating.
   ///
   /// Defaults to the closest [FoldablePaneTransitionScope], which
-  /// `FoldableNavigator` provides.
+  /// `FoldableRouter` provides.
   final ValueListenable<bool>? paneTransition;
 
   /// Called when the system back press is refused because the secondary body
@@ -2174,7 +2174,7 @@ class _FoldableScaffoldState extends State<FoldableScaffold>
   /// constraints, so showing it again is instant and nothing jumps. The
   /// exclusion is keyed on the *animated* width: a pane that is sliding in or
   /// out still has a non-zero width and stays focusable, audible and tickable
-  /// until the animation ends, so the slide of `FoldableNavigator` is never
+  /// until the animation ends, so the slide of `FoldableRouter` is never
   /// cut short.
   ///
   /// [media] is what the pane sees of the window: the same for both panes, except

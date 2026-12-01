@@ -478,12 +478,12 @@ class MailShellRoute extends FoldableShellRoute {
   @override
   Widget? buildPanes(BuildContext context, FoldablePanes panes) =>
       FoldableScaffold(
-        appBar: AppBar(title: Text('Tab ${shell.currentIndex}')),
+        appBar: AppBar(title: Text('Tab ${panes.shell.currentIndex}')),
         navigationBuilder: (context, placement, constraints, padding) =>
             placement.isSide
                 ? NavigationRail(
-                    selectedIndex: shell.currentIndex,
-                    onDestinationSelected: shell.goBranch,
+                    selectedIndex: panes.shell.currentIndex,
+                    onDestinationSelected: panes.shell.goBranch,
                     destinations: const [
                       NavigationRailDestination(
                         icon: Icon(Icons.mail_outline),
@@ -493,8 +493,8 @@ class MailShellRoute extends FoldableShellRoute {
                     ],
                   )
                 : NavigationBar(
-                    selectedIndex: shell.currentIndex,
-                    onDestinationSelected: shell.goBranch,
+                    selectedIndex: panes.shell.currentIndex,
+                    onDestinationSelected: panes.shell.goBranch,
                     destinations: const [
                       NavigationDestination(
                         icon: Icon(Icons.mail_outline),
@@ -514,9 +514,11 @@ The router then reads `FoldablePaneLayout` and `FoldableScaffoldScope`
 panes are on screen and to slot each page into its frame's rectangle — no code
 in the pages themselves knows about panes.
 
-See [`example/lib/with_scaffold.dart`](example/lib/with_scaffold.dart) for a
-complete, runnable sample (three tabs, one pane on a phone, two panes on a
-tablet, plus a full-screen page pushed above the shell).
+The example of
+[`foldable_dev_tools`](https://github.com/kunboy1608/foldable_scaffold/tree/main/packages/foldable_dev_tools/example)
+is a complete, runnable sample (three tabs, one pane on a phone, two panes on
+a tablet or at a fold, plus a full-screen page pushed above the shell), under
+the dev tools overlay that simulates devices and hinges.
 
 ## `material_ui` vs `flutter/material.dart`
 

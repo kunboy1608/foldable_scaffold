@@ -9,6 +9,9 @@ every change of the prereleases below (`0.2.0-dev.2` was never published).
   app built on `package:flutter/material.dart` points the router at its own
   theme. The README lists the real dependencies (`foldable_core`,
   `material_ui`).
+* Example: the app built with `foldable_scaffold` (`with_scaffold.dart`) and
+  its tests moved to the example of `foldable_dev_tools`; the example of this
+  package no longer depends on `foldable_scaffold`.
 
 ## 0.2.0-dev.2
 

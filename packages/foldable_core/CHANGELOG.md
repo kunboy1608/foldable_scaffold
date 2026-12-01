@@ -3,6 +3,10 @@
 First stable release: the API now follows semantic versioning. It contains
 every change of the prereleases below (`0.1.0-dev.2` was never published).
 
+* Docs: `FoldablePaneTransitionScope` and `FoldableMotion` name
+  `FoldableRouter` instead of the old `FoldableNavigator`, and say that
+  `FoldableMotion` only scales the pane animations of `FoldableScaffold`.
+
 ## 0.1.0-dev.2
 
 Changed:

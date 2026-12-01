@@ -4,10 +4,10 @@
 // be painted over them and get the taps.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_router/foldable_router.dart';
-import 'package:foldable_router_example/pages/home_page.dart';
-import 'package:foldable_router_example/routes.dart';
-import 'package:foldable_router_example/session.dart';
-import 'package:foldable_router_example/with_scaffold.dart' as with_scaffold;
+import 'package:foldable_dev_tools_example/pages/home_page.dart';
+import 'package:foldable_dev_tools_example/routes.dart';
+import 'package:foldable_dev_tools_example/session.dart';
+import 'package:foldable_dev_tools_example/main.dart' as app;
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,7 +15,7 @@ final GlobalKey _navigationKey = GlobalKey();
 
 const _labels = ['Home', 'Users', 'Profile'];
 
-/// The shell of `with_scaffold.dart`, with extendBody.
+/// The shell of the example (`shell.dart`), with extendBody.
 class _ExtendBodyShell extends FoldableShellRoute {
   const _ExtendBodyShell();
 
@@ -153,30 +153,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'with_scaffold: the bar is moved to the scaffold of the new tab',
-    (tester) async {
-      await pumpApp(
-        tester,
-        size: const Size(500, 800),
-        create: with_scaffold.createRouter,
-      );
-      final bar = tester.element(find.byType(NavigationBar));
+  testWidgets('the example: the bar is moved to the scaffold of the new tab', (
+    tester,
+  ) async {
+    await pumpApp(tester, size: const Size(500, 800), create: app.createRouter);
+    final bar = tester.element(find.byType(NavigationBar));
 
-      await tester.tap(inNavigation(NavigationBar, 'Users'));
-      await tester.pump();
-      // The same bar, now in the Users scaffold, animating its indicator.
-      expect(
-        identical(tester.element(find.byType(NavigationBar)), bar),
-        isTrue,
-      );
-      await settle(tester);
-      expect(router.stack.last, isA<UsersRoute>());
-      expect(
-        identical(tester.element(find.byType(NavigationBar)), bar),
-        isTrue,
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
+    await tester.tap(inNavigation(NavigationBar, 'Users'));
+    await tester.pump();
+    // The same bar, now in the Users scaffold, animating its indicator.
+    expect(identical(tester.element(find.byType(NavigationBar)), bar), isTrue);
+    await settle(tester);
+    expect(router.stack.last, isA<UsersRoute>());
+    expect(identical(tester.element(find.byType(NavigationBar)), bar), isTrue);
+    expect(tester.takeException(), isNull);
+  });
 }
