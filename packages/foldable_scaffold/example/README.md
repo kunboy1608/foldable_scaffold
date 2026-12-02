@@ -11,8 +11,7 @@ flutter run
 ## Layout
 
 Resize the window to see the layout change: one pane in a narrow window, both
-in a wide one (1200 on desktop, 600 on the inner screen of a foldable or a
-tablet). The card at the top of the list says what the scaffold decided.
+in a wide one (1200 on desktop, 840 on a foldable or a tablet). The card at the top of the list says what the scaffold decided.
 
 ## Folds
 
@@ -32,7 +31,8 @@ scaffold can be changed while the panes are on screen:
 * **Snap** (`snapWidths`): release the divider near 360 or 412 and a pane snaps
   to it.
 * **`focusOnPrimaryBody`**, **`followFold`** and **`breakpoints`** (two panes from
-  840).
+  840 on any platform).
+* **Vertical bar (iPhone Duo)**: where the system wants its bars.
 * **`minBodySize`** and **`dividerSize`**.
 * **Slow motion** (`FoldableMotion`).
 

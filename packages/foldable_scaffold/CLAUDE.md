@@ -78,7 +78,7 @@ Khác:
 ## 7. Chưa kiểm chứng / việc còn lại
 
 Chưa kiểm chứng trên máy thật:
-1. Swift, podspec, Package.swift chưa từng được compile (cần Xcode mới nhất; thử cả CocoaPods và SwiftPM).
+1. Plugin iOS đã chạy debug ổn trên simulator (người dùng xác nhận 2026-12-02); package có cả `Package.swift` (SwiftPM) và podspec (CocoaPods). Chưa chạy trên máy thật.
 2. iOS cũ (15–26) không crash (`#available`) — chưa chạy.
 3. Rail trong dải hệ thống sau fix SafeArea ở outer landscape (kỳ vọng x 0–84, y 82–432). Rail 4 mục có nhãn cao hơn 350 nên có thể phải cuộn: cân nhắc `labelType: selected/none` trong example ở dải thấp.
 4. Các tư thế khác: inner portrait, half-open dọc/ngang, outer hai phía camera, xoay lúc đang chạy.
