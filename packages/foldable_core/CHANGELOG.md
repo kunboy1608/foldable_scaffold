@@ -3,6 +3,11 @@
 First stable release: the API now follows semantic versioning. It contains
 every change of the prereleases below (`0.1.0-dev.2` was never published).
 
+* New: `FoldablePagesLayer`, `FoldablePagesLayerScope` and
+  `FoldablePagesAnchor`. Something that draws pages above a layout
+  (`foldable_router`) provides the layer; a layout that places the anchor
+  gets the pages painted and hit tested there, so what it paints after the
+  anchor is above them.
 * Docs: `FoldablePaneTransitionScope` and `FoldableMotion` name
   `FoldableRouter` instead of the old `FoldableNavigator`, and say that
   `FoldableMotion` only scales the pane animations of `FoldableScaffold`.

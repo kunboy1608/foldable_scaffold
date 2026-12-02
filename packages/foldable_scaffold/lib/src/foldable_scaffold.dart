@@ -1363,6 +1363,13 @@ class _FoldableScaffoldState extends State<FoldableScaffold>
     );
   }
 
+  /// Whether pages are drawn above this scaffold by someone who lets it paint
+  /// them at an anchor of its own ([FoldablePagesLayerScope], provided by
+  /// `foldable_router`). The navigation is then painted in place even where a
+  /// pane extends under it: the pages are painted below it anyway.
+  bool _pagesAnchored(BuildContext context) =>
+      FoldablePagesLayerScope.maybeOf(context) != null;
+
   Widget _buildBodyRow({
     required BuildContext context,
     required FrameGeometry frame,
@@ -1412,13 +1419,21 @@ class _FoldableScaffoldState extends State<FoldableScaffold>
           // Centred across the height, as the slots of a Row were.
           return Align(
             child: _extendsUnder(edge)
-                ? NavigationOverPanes(overPanes: true, child: navigation)
+                ? NavigationOverPanes(
+                    overPanes: !_pagesAnchored(context),
+                    child: navigation,
+                  )
                 : navigation,
           );
         }
 
         // The panes come first, so the slots are painted above them and hit
         // before them, also where a pane extends under a rail.
+        //
+        // Pages drawn above the scaffold (foldable_router) are painted at the
+        // anchor, right above the panes: under the side slots here, and under
+        // everything the Scaffold draws over its body (bottom navigation,
+        // floating action button, drawers, snack bars).
         return Stack(
           children: [
             Positioned(
@@ -1443,6 +1458,8 @@ class _FoldableScaffoldState extends State<FoldableScaffold>
                 ),
               ),
             ),
+            if (_pagesAnchored(context))
+              const Positioned.fill(child: FoldablePagesAnchor()),
             Positioned(
               left: 0,
               top: 0,
@@ -1657,7 +1674,7 @@ class _FoldableScaffoldState extends State<FoldableScaffold>
             ),
     );
     if (!widget.extendBody.bottom) return bar;
-    return NavigationOverPanes(overPanes: true, child: bar);
+    return NavigationOverPanes(overPanes: !_pagesAnchored(context), child: bar);
   }
 
   Widget _buildPanes({

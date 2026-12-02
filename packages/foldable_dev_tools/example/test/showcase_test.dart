@@ -206,6 +206,17 @@ void main() {
     expect(scaffold().theme!.handleSize, const Size(6, 80));
   });
 
+  testWidgets('the floating action button opens user 42', (tester) async {
+    await pumpApp(tester, size: _narrow);
+    await openRoute(tester, const UsersRoute());
+    expect(find.byKey(const Key('users-fab')), findsNothing);
+
+    await apply(tester, () => showcase.floatingActionButton = true);
+    await tester.tap(find.byKey(const Key('users-fab')));
+    await settle(tester);
+    expect(router.stack.last, const UserRoute(id: '42'));
+  });
+
   testWidgets('pageTransitions: None shows the page at once', (tester) async {
     await pumpApp(tester, size: _narrow);
     await apply(tester, () => showcase.transitions = TransitionChoice.none);

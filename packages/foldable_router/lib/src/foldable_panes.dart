@@ -723,6 +723,10 @@ class BranchArea extends StatefulWidget {
 class _BranchAreaState extends State<BranchArea> {
   int _epoch = 0;
 
+  /// Lets the layout paint the pages at an anchor of its own (see
+  /// [FoldablePagesLayer]); forwards to the render object of the area.
+  final _PagesLayerLink _pagesLayer = _PagesLayerLink();
+
   @override
   Widget build(BuildContext context) {
     // Rebuild the panes when the window metrics change, even if the
@@ -744,9 +748,15 @@ class _BranchAreaState extends State<BranchArea> {
           epoch: _epoch,
           child: _PaneArea(
             metrics: widget.metrics,
+            pagesLayer: _pagesLayer,
             children: <Widget>[
-              if (layout != null) layout else const SizedBox.shrink(),
-              widget.child,
+              if (layout != null)
+                FoldablePagesLayerScope(layer: _pagesLayer, child: layout)
+              else
+                const SizedBox.shrink(),
+              // Its own layer, so a FoldablePagesAnchor of the layout can
+              // paint it.
+              RepaintBoundary(child: widget.child),
             ],
           ),
         );
@@ -765,17 +775,25 @@ class _BranchAreaState extends State<BranchArea> {
 /// rectangles. The pages therefore never see a placeholder position — not even
 /// for one frame — and can never be drawn in the wrong place.
 class _PaneArea extends MultiChildRenderObjectWidget {
-  const _PaneArea({required this.metrics, super.children});
+  const _PaneArea({
+    required this.metrics,
+    required this.pagesLayer,
+    super.children,
+  });
 
   /// The metrics of the branch shown by this area.
   final PaneMetrics metrics;
 
+  /// The link a [FoldablePagesAnchor] of the layout reaches this area by.
+  final _PagesLayerLink pagesLayer;
+
   @override
   _RawPaneArea createRenderObject(BuildContext context) =>
-      _RawPaneArea(metrics);
+      _RawPaneArea(metrics)..pagesLayer = pagesLayer;
 
   @override
   void updateRenderObject(BuildContext context, _RawPaneArea renderObject) {
+    renderObject.pagesLayer = pagesLayer;
     renderObject.metrics = metrics;
     // The panes (and so their frames) were rebuilt: re-measure the
     // rectangles and lay the pages out again on them, in this frame.
@@ -863,6 +881,110 @@ class _RawPaneArea extends RenderBox
       child = childAfter(child);
     }
     _layingOut = false;
+    // The anchor paints the pages where this area is, measured when it
+    // painted. Its ancestors repaint it when they move it, except a repaint
+    // boundary in between, which may only be moved: then repaint it here.
+    // (Offsets only: sizes cannot be read during this layout.)
+    final RenderBox? anchor = _paintingAnchor;
+    if (anchor != null && _anchorOffset != _layoutOffsetOf(anchor)) {
+      anchor.markNeedsPaint();
+    }
+  }
+
+  /// The sum of the layout offsets from [anchor] up to this area.
+  Offset _layoutOffsetOf(RenderObject anchor) {
+    var offset = Offset.zero;
+    RenderObject? node = anchor;
+    while (node != null && !identical(node, this)) {
+      final ParentData? data = node.parentData;
+      if (data is BoxParentData) offset += data.offset;
+      node = node.parent;
+    }
+    return offset;
+  }
+
+  // --- Painting the pages at an anchor of the layout (FoldablePagesLayer).
+
+  _PagesLayerLink? _pagesLayer;
+
+  set pagesLayer(_PagesLayerLink value) {
+    if (identical(value, _pagesLayer)) return;
+    if (identical(_pagesLayer?._area, this)) _pagesLayer!._area = null;
+    _pagesLayer = value;
+    if (attached) value._area = this;
+  }
+
+  /// The anchor that paints the pages, if the layout placed one.
+  RenderBox? _anchor;
+
+  /// The layout offset of [_anchor] in this area when it last painted.
+  Offset? _anchorOffset;
+
+  /// The navigators of the branches, the last child.
+  RenderBox? get _pages => childCount < 2 ? null : lastChild;
+
+  /// The anchor, when it is attached below the layout of this area and so
+  /// paints the pages.
+  RenderBox? get _paintingAnchor {
+    final RenderBox? anchor = _anchor;
+    if (anchor == null || !anchor.attached || _pages == null) return null;
+    return anchor;
+  }
+
+  void _attachAnchor(RenderBox anchor) {
+    if (_anchor != null && !identical(_anchor, anchor)) return;
+    _anchor = anchor;
+    _anchorOffset = null;
+    markNeedsPaint();
+  }
+
+  void _detachAnchor(RenderBox anchor) {
+    if (!identical(_anchor, anchor)) return;
+    _anchor = null;
+    _anchorOffset = null;
+    // Paint the pages here again; the anchor may be detached while this area
+    // is not, as when the layout stops placing it.
+    if (attached) markNeedsPaint();
+  }
+
+  void _paintPages(PaintingContext context, RenderBox anchor, Offset offset) {
+    final RenderBox? pages = _pages;
+    if (pages == null || !identical(anchor, _paintingAnchor)) return;
+    // Paint the pages at the origin of this area, seen from the anchor.
+    final Matrix4 transform = anchor.getTransformTo(this);
+    _anchorOffset = _layoutOffsetOf(anchor);
+    final Offset? translation = MatrixUtils.getAsTranslation(transform);
+    if (translation != null) {
+      context.paintChild(pages, offset - translation);
+      return;
+    }
+    final Matrix4 inverse = Matrix4.tryInvert(transform) ?? Matrix4.identity();
+    context.pushTransform(
+      true,
+      offset,
+      inverse,
+      (PaintingContext context, Offset offset) =>
+          context.paintChild(pages, offset),
+    );
+  }
+
+  bool _hitTestPages(
+    BoxHitTestResult result,
+    RenderBox anchor,
+    Offset position,
+  ) {
+    final RenderBox? pages = _pages;
+    if (pages == null || !identical(anchor, _paintingAnchor)) return false;
+    final Matrix4 transform = anchor.getTransformTo(this);
+    // From the coordinates of this area (the pages') to the anchor's.
+    final Matrix4? toAnchor = Matrix4.tryInvert(transform);
+    if (toAnchor == null) return false;
+    return result.addWithPaintTransform(
+      transform: toAnchor,
+      position: position,
+      hitTest: (BoxHitTestResult result, Offset position) =>
+          pages.hitTest(result, position: position),
+    );
   }
 
   void _publishFrames(RenderObject node, Offset offset) {
@@ -879,12 +1001,28 @@ class _RawPaneArea extends RenderBox
   }
 
   @override
-  void paint(PaintingContext context, Offset offset) =>
-      defaultPaint(context, offset);
+  void paint(PaintingContext context, Offset offset) {
+    // With an anchor, the pages are painted by it, inside the layout.
+    if (_paintingAnchor != null) {
+      context.paintChild(firstChild!, offset);
+      return;
+    }
+    defaultPaint(context, offset);
+  }
 
   @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    // With an anchor, the pages are hit tested by it, inside the layout.
+    if (_paintingAnchor != null) {
+      return result.addWithPaintOffset(
+        offset: Offset.zero,
+        position: position,
+        hitTest: (BoxHitTestResult result, Offset position) =>
+            firstChild!.hitTest(result, position: position),
+      );
+    }
+    return defaultHitTestChildren(result, position: position);
+  }
 
   @override
   void setupParentData(covariant RenderObject child) {
@@ -897,11 +1035,13 @@ class _RawPaneArea extends RenderBox
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _metrics._area = this;
+    _pagesLayer?._area = this;
   }
 
   @override
   void detach() {
     if (identical(_metrics._area, this)) _metrics._area = null;
+    if (identical(_pagesLayer?._area, this)) _pagesLayer!._area = null;
     super.detach();
   }
 
@@ -910,6 +1050,29 @@ class _RawPaneArea extends RenderBox
     super.debugFillProperties(properties);
     properties.add(IntProperty('branch', _metrics.branchIndex));
   }
+}
+
+/// The [FoldablePagesLayer] of a tab area, given to its layout before the
+/// render object of the area exists; forwards to it once attached.
+class _PagesLayerLink implements FoldablePagesLayer {
+  _RawPaneArea? _area;
+
+  @override
+  void attachAnchor(RenderBox anchor) => _area?._attachAnchor(anchor);
+
+  @override
+  void detachAnchor(RenderBox anchor) => _area?._detachAnchor(anchor);
+
+  @override
+  void paintPages(PaintingContext context, RenderBox anchor, Offset offset) =>
+      _area?._paintPages(context, anchor, offset);
+
+  @override
+  bool hitTestPages(
+    BoxHitTestResult result,
+    RenderBox anchor,
+    Offset position,
+  ) => _area?._hitTestPages(result, anchor, position) ?? false;
 }
 
 /// The placeholder of one pane: takes room, paints nothing, and remembers

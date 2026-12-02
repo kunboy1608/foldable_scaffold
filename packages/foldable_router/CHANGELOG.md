@@ -4,6 +4,13 @@ First stable release: the API now follows semantic versioning. It contains
 every change of the prereleases below (`0.2.0-dev.2` was never published).
 
 * Requires `foldable_core: ^1.0.0`.
+* The layout returned by `FoldableShellRoute.buildPanes` can choose where the
+  pages of the tab are painted: the router provides a
+  `FoldablePagesLayerScope` around it, and when the layout places a
+  `FoldablePagesAnchor` the pages are painted and hit tested there instead of
+  above the whole layout (`FoldableScaffold` does). They keep their place in
+  the render tree, their layout and their semantics. Without an anchor
+  nothing changes.
 * Docs: the default page transitions come from the `material_ui` `Theme`;
   the README and `FoldableRouter.pageTransitions` now say so, and show how an
   app built on `package:flutter/material.dart` points the router at its own

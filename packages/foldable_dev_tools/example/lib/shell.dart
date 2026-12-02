@@ -117,11 +117,13 @@ class ScaffoldShellRoute extends FoldableShellRoute {
               onPressed: () =>
                   FoldableRouter.of(context).push(const ColorPickerRoute()),
             ),
-            IconButton(
-              key: const Key('open-showcase'),
-              tooltip: 'Showcase options',
-              icon: const Icon(Icons.tune),
-              onPressed: () => showShowcasePanel(router, controller),
+            Builder(
+              builder: (context) => IconButton(
+                key: const Key('open-showcase'),
+                tooltip: 'Showcase options',
+                icon: const Icon(Icons.tune),
+                onPressed: () => Scaffold.of(context).openEndDrawer(),
+              ),
             ),
           ],
           // FoldableRouter.isNavigating: the redirects of a navigation are
@@ -139,6 +141,19 @@ class ScaffoldShellRoute extends FoldableShellRoute {
             ),
           ),
         ),
+        // The Showcase panel. The drawer and the floating action button are
+        // drawn above the pages of the router (FoldablePagesAnchor).
+        endDrawer: ShowcasePanel(controller: controller),
+        floatingActionButton: isUsers && showcase.floatingActionButton
+            ? FloatingActionButton.extended(
+                key: const Key('users-fab'),
+                onPressed: () => router.open(const UserRoute(id: '42')),
+                icon: const Icon(Icons.person_search),
+                label: const Text('User 42'),
+              )
+            : null,
+        // Centered: the dev tools button sits in the bottom right corner.
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
         navigationBuilder: (context, placement, constraints, padding) {
           final destinations = [
             for (final label in _tabLabels)

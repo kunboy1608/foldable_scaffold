@@ -4,7 +4,6 @@
 library;
 
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
-import 'package:foldable_router/foldable_router.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -73,6 +72,7 @@ class ShowcaseOptions extends ChangeNotifier {
   bool _snap = false;
   bool _platformBreakpoints = false;
   bool _customDivider = false;
+  bool _floatingActionButton = false;
   TransitionChoice _transitions = TransitionChoice.platform;
 
   NavigationChoice get navigation => _navigation;
@@ -114,6 +114,11 @@ class ShowcaseOptions extends ChangeNotifier {
   bool get customDivider => _customDivider;
   set customDivider(bool value) => _set(() => _customDivider = value);
 
+  /// A floating action button on the Users tab.
+  bool get floatingActionButton => _floatingActionButton;
+  set floatingActionButton(bool value) =>
+      _set(() => _floatingActionButton = value);
+
   TransitionChoice get transitions => _transitions;
   set transitions(TransitionChoice value) => _set(() => _transitions = value);
 
@@ -149,6 +154,7 @@ class ShowcaseOptions extends ChangeNotifier {
     _snap = false;
     _platformBreakpoints = false;
     _customDivider = false;
+    _floatingActionButton = false;
     _transitions = TransitionChoice.platform;
   });
 
@@ -188,43 +194,13 @@ class _NoTransitionsBuilder extends PageTransitionsBuilder {
   ) => child;
 }
 
-/// Opens the Showcase panel on the right, above the whole app.
-///
-/// It is a dialog of the root navigator ([FoldableRouter.navigatorKey]), not
-/// the end drawer of the scaffold: the router draws the pages of a tab above
-/// the layout of `buildPanes`, so a drawer of the scaffold would sit under
-/// them. The barrier is light, so the app shows each change behind it.
-Future<void> showShowcasePanel(
-  FoldableRouter router,
-  FoldableScaffoldController controller,
-) {
-  return showGeneralDialog<void>(
-    context: router.navigatorKey.currentContext!,
-    barrierDismissible: true,
-    barrierLabel: 'Close the showcase',
-    barrierColor: Colors.black12,
-    transitionDuration: const Duration(milliseconds: 200),
-    pageBuilder: (context, animation, secondaryAnimation) => Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: ShowcasePanel(controller: controller),
-    ),
-    transitionBuilder: (context, animation, secondaryAnimation, child) =>
-        SlideTransition(
-          position: Tween(
-            begin: const Offset(1, 0),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOut)),
-          child: child,
-        ),
-  );
-}
-
-/// The Showcase panel: the options above, applied as they change, and what
-/// the scaffold of the current tab reports through its controller.
+/// The Showcase panel, the end drawer of every tab: the options above,
+/// applied as they change, and what the scaffold of the tab reports through
+/// its controller.
 class ShowcasePanel extends StatelessWidget {
   const ShowcasePanel({super.key, required this.controller});
 
-  /// The controller of the scaffold of the current tab.
+  /// The controller of the scaffold this drawer belongs to.
   final FoldableScaffoldController controller;
 
   @override
@@ -308,6 +284,12 @@ class ShowcasePanel extends StatelessWidget {
                 subtitle: 'Keep the chrome away from cameras.',
                 value: showcase.avoidCutouts,
                 onChanged: (value) => showcase.avoidCutouts = value,
+              ),
+              _Switch(
+                title: 'floatingActionButton (Users)',
+                subtitle: 'Above the pages of the router, like this drawer.',
+                value: showcase.floatingActionButton,
+                onChanged: (value) => showcase.floatingActionButton = value,
               ),
               const _Header('FoldableScaffoldController'),
               _ControllerReport(controller: controller),

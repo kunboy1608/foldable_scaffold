@@ -514,6 +514,13 @@ The router then reads `FoldablePaneLayout` and `FoldableScaffoldScope`
 panes are on screen and to slot each page into its frame's rectangle — no code
 in the pages themselves knows about panes.
 
+The pages are drawn above the layout of `buildPanes`. A layout can paint some
+of its own widgets above them by placing a `FoldablePagesAnchor` (from
+`foldable_core`): the pages are painted and hit tested at the anchor, and
+what the layout paints after it is on top. `FoldableScaffold` puts it above
+its panes, so its floating action button, drawers, snack bars and bottom
+navigation are above the pages.
+
 The example of
 [`foldable_dev_tools`](https://github.com/kunboy1608/foldable_scaffold/tree/main/packages/foldable_dev_tools/example)
 is a complete, runnable sample (three tabs, one pane on a phone, two panes on

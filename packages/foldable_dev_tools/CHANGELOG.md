@@ -35,7 +35,8 @@ New:
   (`FoldablePaneInfo.axis`, `breakpoints`, `fold`).
 * The example is the app built with `foldable_router` and `foldable_scaffold`
   (three tabs, list and detail in two panes), moved from the example of
-  `foldable_router`, under the dev tools. A Showcase panel changes the
+  `foldable_router`, under the dev tools. A Showcase panel (the end drawer of
+  the scaffold, above the pages) changes the
   options of the scaffold (navigation placement, `extendBody`, fold,
   breakpoints, divider theme, controller...) and the page transitions of the
   router while it runs; the Home tab demonstrates `openUri`, `navigatorKey`,

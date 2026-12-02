@@ -5,6 +5,13 @@ every change of the prereleases below (`0.1.0-dev.2` to `0.1.0-dev.10` were
 never published).
 
 * Requires `foldable_core: ^1.0.0`.
+* Fixed: built in `FoldableShellRoute.buildPanes` (`foldable_router`), the
+  floating action button, the drawers and their scrim, the snack bars and the
+  bottom sheet were painted under the pages of the router, out of reach. The
+  scaffold now places a `FoldablePagesAnchor` above its panes: the pages are
+  painted there, under the side navigation and under everything the
+  `Scaffold` draws above its body. With `extendBody`, the navigation is then
+  painted in place instead of from the overlay, so a drawer covers it too.
 * The plugin is declared for Android, iOS, macOS, Windows, Linux and web.
   Only iOS has native code (the fold of iPhone Duo); the other platforms
   register a Dart class that does nothing, and `FoldablePlatformScope` stays

@@ -116,8 +116,8 @@ See [`example/`](https://github.com/kunboy1608/foldable_scaffold/tree/main/packa
 shows the list and the detail side by side from 840 wide or at a fold), with
 the dev tools on top.
 
-The tune button of the app bar opens a **Showcase** panel that changes the
-app while it runs: `navigationPlacement`, `extendBody`,
+The tune button of the app bar opens a **Showcase** panel (the end drawer of
+the scaffold) that changes the app while it runs: a floating action button, `navigationPlacement`, `extendBody`,
 `extendBodyBehindAppBar`, `followFold`, platform breakpoints,
 `focusOnPrimaryBody`, `snapWidths`, a `FoldableScaffoldThemeData` divider,
 `avoidCutouts`, the `FoldableScaffoldController` (layout, divider width,
