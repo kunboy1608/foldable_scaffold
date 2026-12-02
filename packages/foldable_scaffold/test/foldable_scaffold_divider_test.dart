@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 /// Pumps a desktop [FoldableScaffold] in a window of [size], with a secondary
 /// body.
@@ -21,15 +22,17 @@ Future<void> _pump(
   await tester.pumpWidget(
     MaterialApp(
       theme: ThemeData(platform: TargetPlatform.linux),
-      home: FoldableScaffold(
-        snapWidths: snapWidths,
-        hasSecondaryBody: secondary,
-        floatingActionButton: floatingActionButton,
-        drawer: drawer,
-        endDrawer: endDrawer,
-        bottomSheet: bottomSheet,
-        bodyBuilder: (_, _) => const Text('body'),
-        secondaryBodyBuilder: (_, _) => const Text('secondary'),
+      home: TestBreakpoints(
+        child: FoldableScaffold(
+          snapWidths: snapWidths,
+          hasSecondaryBody: secondary,
+          floatingActionButton: floatingActionButton,
+          drawer: drawer,
+          endDrawer: endDrawer,
+          bottomSheet: bottomSheet,
+          body: const Text('body'),
+          secondaryBody: secondary ? const Text('secondary') : null,
+        ),
       ),
     ),
   );

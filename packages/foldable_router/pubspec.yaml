@@ -1,27 +1,25 @@
 name: foldable_router
 resolution: workspace
 description: >-
-  Experimental. Router for foldable apps: one page stack per branch (tab), Cupertino page
-  slides, swipe back, deep links, redirects and guards. Works with
-  foldable_scaffold without depending on it.
-version: 0.1.0-dev.2
+  Navigation 2.0 router for foldable apps: routes as plain Dart classes, one
+  stack per tab in one or two panes, swipe back, deep links and async guards.
+version: 1.0.0
 repository: https://github.com/kunboy1608/foldable_scaffold/tree/main/packages/foldable_router
 
 environment:
   sdk: ^3.12.0
-  flutter: '>=3.44.0'
+  flutter: ">=3.44.0"
 
 dependencies:
   flutter:
     sdk: flutter
-  foldable_core: ^0.1.0-dev.1
+  foldable_core: ^1.0.0
   material_ui: ^1.1.0
 
 dev_dependencies:
-  foldable_scaffold: ^0.1.0-dev.1
-  flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
+  flutter_lints: ^6.0.0
 
 topics:
   - foldable

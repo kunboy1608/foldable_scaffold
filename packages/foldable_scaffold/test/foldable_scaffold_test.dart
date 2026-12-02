@@ -1,9 +1,11 @@
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'test_breakpoints.dart';
 
 /// Pumps a [FoldableScaffold] in a window of exactly [size].
 ///
@@ -31,21 +33,20 @@ Future<void> _pumpScaffold(
   await tester.pumpWidget(
     MaterialApp(
       theme: ThemeData(platform: platform),
-      home: FoldableScaffold(
-        followFold: followFold,
+      home: TestBreakpoints(
         breakpoints: breakpoints,
-        focusOnPrimaryBody: focusOnPrimaryBody,
-        minBodySize: minBodySize,
-        paneTransition: paneTransition,
-        onSecondBodyClose: onSecondBodyClose,
-        bodyBuilder: (_, _) => const Text('body'),
-        secondaryBodyBuilder: secondary
-            ? (_, _) => const Text('secondary')
-            : null,
-        primaryNavigationBuilder: withNavigation
-            ? (context, constraints, padding) =>
-                  const SizedBox(width: 80, child: Text('rail'))
-            : null,
+        child: FoldableScaffold(
+          followFold: followFold,
+          focusOnPrimaryBody: focusOnPrimaryBody,
+          minBodySize: minBodySize,
+          paneTransition: paneTransition,
+          onSecondBodyClose: onSecondBodyClose,
+          body: const Text('body'),
+          secondaryBody: secondary ? const Text('secondary') : null,
+          primaryNavigation: withNavigation
+              ? const SizedBox(width: 80, child: Text('rail'))
+              : null,
+        ),
       ),
     ),
   );
@@ -227,62 +228,243 @@ void main() {
     expect(find.text('body'), findsOneWidget);
   });
 
-  testWidgets('hasSecondaryBody skips probing the builder', (tester) async {
-    tester.view.physicalSize = const Size(800, 600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  group('the pane slots', () {
+    Future<void> pumpAt(WidgetTester tester, Size size, Widget scaffold) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
 
-    Future<int> pumpWith({required bool? hasSecondaryBody}) async {
-      var calls = 0;
-      // Start from an empty tree so both runs build from scratch.
-      await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(platform: TargetPlatform.linux),
-          home: FoldableScaffold(
-            hasSecondaryBody: hasSecondaryBody,
-            bodyBuilder: (_, _) => const Text('body'),
-            secondaryBodyBuilder: (_, _) {
-              calls++;
+          home: scaffold,
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    bool canPop(WidgetTester tester) {
+      final popScope = tester.widget(
+        find.byWidgetPredicate((widget) => widget is PopScope),
+      );
+      return (popScope as PopScope).canPop;
+    }
+
+    testWidgets('take widgets, as Scaffold does', (tester) async {
+      await pumpAt(
+        tester,
+        const Size(1400, 600),
+        TestBreakpoints(
+          child: FoldableScaffold(
+            appBar: AppBar(title: const Text('title')),
+            primaryNavigation: const SizedBox(width: 80, child: Text('rail')),
+            bottomNavigationBar: const SizedBox(height: 80, child: Text('bar')),
+            body: const Text('body'),
+            secondaryBody: const Text('secondary'),
+          ),
+        ),
+      );
+
+      expect(find.text('title'), findsOneWidget);
+      expect(find.text('body'), findsOneWidget);
+      expect(find.text('secondary'), findsOneWidget);
+      // A wide window shows the rail instead of the bottom bar.
+      expect(find.text('rail'), findsOneWidget);
+      expect(find.text('bar'), findsNothing);
+      expect(_paneWidth(tester, 'body_builder'), greaterThan(0));
+      expect(_paneWidth(tester, 'secondary_body_builder'), greaterThan(0));
+
+      await pumpAt(
+        tester,
+        const Size(500, 600),
+        const TestBreakpoints(
+          child: FoldableScaffold(
+            primaryNavigation: Text('rail'),
+            bottomNavigationBar: SizedBox(height: 80, child: Text('bar')),
+            body: Text('body'),
+          ),
+        ),
+      );
+
+      expect(find.text('rail'), findsNothing);
+      expect(find.text('bar'), findsOneWidget);
+    });
+
+    testWidgets('take builders, with the constraints of the slot', (
+      tester,
+    ) async {
+      final appBarConstraints = <BoxConstraints>[];
+      final bodyConstraints = <BoxConstraints>[];
+
+      await pumpAt(
+        tester,
+        const Size(1400, 600),
+        TestBreakpoints(
+          child: FoldableScaffold(
+            appBarBuilder: (context, constraints) {
+              appBarConstraints.add(constraints);
+              return AppBar(title: const Text('title'));
+            },
+            primaryNavigationBuilder: (context, constraints, padding) {
+              return const SizedBox(width: 80, child: Text('rail'));
+            },
+            bottomNavigationBarBuilder: (context, constraints) {
+              return const SizedBox(height: 80, child: Text('bar'));
+            },
+            bodyBuilder: (context, constraints) {
+              bodyConstraints.add(constraints);
+              return const Text('body');
+            },
+            secondaryBodyBuilder: (context, constraints) =>
+                const Text('secondary'),
+          ),
+        ),
+      );
+
+      expect(find.text('title'), findsOneWidget);
+      expect(find.text('rail'), findsOneWidget);
+      expect(find.text('body'), findsOneWidget);
+      expect(find.text('secondary'), findsOneWidget);
+      // The app bar gets the scaffold width and the toolbar height.
+      expect(appBarConstraints.last.maxWidth, 1400);
+      expect(appBarConstraints.last.maxHeight, kToolbarHeight);
+      // The body gets the constraints of its pane.
+      expect(bodyConstraints.last.maxWidth, greaterThan(0));
+      expect(bodyConstraints.last.minWidth, bodyConstraints.last.maxWidth);
+    });
+
+    test('need a body', () {
+      expect(FoldableScaffold.new, throwsAssertionError);
+    });
+
+    test('take a widget or a builder, not both', () {
+      const body = SizedBox();
+      final wrong = <void Function()>[
+        () => TestBreakpoints(
+          child: FoldableScaffold(
+            body: body,
+            bodyBuilder: (_, _) => const SizedBox(),
+          ),
+        ),
+        () => TestBreakpoints(
+          child: FoldableScaffold(
+            body: body,
+            secondaryBody: body,
+            secondaryBodyBuilder: (_, _) => const SizedBox(),
+          ),
+        ),
+        () => TestBreakpoints(
+          child: FoldableScaffold(
+            body: body,
+            appBar: AppBar(),
+            appBarBuilder: (_, _) => AppBar(),
+          ),
+        ),
+        () => TestBreakpoints(
+          child: FoldableScaffold(
+            body: body,
+            primaryNavigation: body,
+            primaryNavigationBuilder: (_, _, _) => const SizedBox(),
+          ),
+        ),
+        () => TestBreakpoints(
+          child: FoldableScaffold(
+            body: body,
+            bottomNavigationBar: body,
+            bottomNavigationBarBuilder: (_, _) => const SizedBox(),
+          ),
+        ),
+      ];
+
+      for (final build in wrong) {
+        expect(build, throwsAssertionError);
+      }
+    });
+
+    testWidgets('build the secondary body once, never to probe for null', (
+      tester,
+    ) async {
+      final paneConstraints = <BoxConstraints>[];
+
+      await pumpAt(
+        tester,
+        const Size(800, 600),
+        TestBreakpoints(
+          child: FoldableScaffold(
+            body: const Text('body'),
+            secondaryBodyBuilder: (context, constraints) {
+              paneConstraints.add(constraints);
               return const Text('secondary');
             },
           ),
         ),
       );
-      await tester.pumpAndSettle();
-      return calls;
-    }
 
-    final probed = await pumpWith(hasSecondaryBody: null);
-    final flagged = await pumpWith(hasSecondaryBody: true);
+      expect(find.text('secondary'), findsOneWidget);
+      expect(paneConstraints, isNotEmpty);
+      // A probe asked with the loose scaffold size; a pane build is tight.
+      for (final constraints in paneConstraints) {
+        expect(constraints.minWidth, constraints.maxWidth);
+        expect(constraints.minHeight, constraints.maxHeight);
+      }
+    });
 
-    // One call to probe for null plus one to build the pane, or only the latter.
-    expect(probed, 2);
-    expect(flagged, 1);
-    expect(find.text('secondary'), findsOneWidget);
-  });
-
-  testWidgets('hasSecondaryBody false hides the secondary pane', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(800, 600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.linux),
-        home: FoldableScaffold(
-          hasSecondaryBody: false,
-          bodyBuilder: (_, _) => const Text('body'),
-          secondaryBodyBuilder: (_, _) => const Text('secondary'),
+    testWidgets('a secondary body builder returning null keeps the layout', (
+      tester,
+    ) async {
+      await pumpAt(
+        tester,
+        const Size(1400, 600),
+        TestBreakpoints(
+          child: FoldableScaffold(
+            body: const Text('body'),
+            secondaryBodyBuilder: (context, constraints) => null,
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
 
-    expect(_paneWidth(tester, 'body_builder'), 800);
-    expect(_paneWidth(tester, 'secondary_body_builder'), 0);
+      // The pane is there, empty: the layout does not fall back to one pane.
+      expect(_layout(tester).primaryVisible, isTrue);
+      expect(_layout(tester).secondaryVisible, isTrue);
+      expect(_paneWidth(tester, 'body_builder'), greaterThan(0));
+      expect(canPop(tester), isFalse);
+    });
+
+    testWidgets('hasSecondaryBody false hides the pane and lets back through', (
+      tester,
+    ) async {
+      await pumpAt(
+        tester,
+        const Size(800, 600),
+        TestBreakpoints(
+          child: FoldableScaffold(
+            hasSecondaryBody: false,
+            body: const Text('body'),
+            secondaryBody: const Text('secondary'),
+          ),
+        ),
+      );
+
+      expect(_paneWidth(tester, 'body_builder'), 800);
+      expect(_paneWidth(tester, 'secondary_body_builder'), 0);
+      expect(canPop(tester), isTrue);
+    });
+
+    testWidgets('a secondary body refuses the back gesture', (tester) async {
+      await pumpAt(
+        tester,
+        const Size(800, 600),
+        TestBreakpoints(
+          child: FoldableScaffold(
+            body: const Text('body'),
+            secondaryBody: const Text('secondary'),
+          ),
+        ),
+      );
+
+      expect(_paneWidth(tester, 'secondary_body_builder'), 800);
+      expect(canPop(tester), isFalse);
+    });
   });
 
   group('breakpoints by platform', () {
@@ -298,18 +480,21 @@ void main() {
       required TargetPlatform platform,
       required Size portrait,
       required bool split,
+      bool? landscapeSplit,
     }) async {
-      for (final size in [portrait, Size(portrait.height, portrait.width)]) {
+      final landscape = Size(portrait.height, portrait.width);
+      for (final size in [portrait, landscape]) {
+        final expected = size == landscape ? landscapeSplit ?? split : split;
         await _pumpScaffold(tester, size, platform: platform, secondary: true);
-        expect(isSplit(tester), split, reason: '$device at $size');
+        expect(isSplit(tester), expected, reason: '$device at $size');
         expect(
           tester
               .widget<FoldableScaffoldScope>(find.byType(FoldableScaffoldScope))
               .canSplit,
-          split,
+          expected,
           reason: '$device at $size',
         );
-        if (split) {
+        if (expected) {
           // Both panes are usable, not squeezed to nothing.
           expect(_paneWidth(tester, 'body_builder'), greaterThanOrEqualTo(200));
           expect(
@@ -359,66 +544,75 @@ void main() {
       );
     });
 
-    testWidgets('the inner screen of a Galaxy Z Fold8 shows two panes', (
-      tester,
-    ) async {
-      // About 635 x 841 dp (2448 x 1848 px, 403 ppi).
-      await expectPanes(
-        tester,
-        device: 'Z Fold8',
-        platform: TargetPlatform.android,
-        portrait: const Size(635, 841),
-        split: true,
-      );
-    });
+    testWidgets(
+      'the inner screen of a Galaxy Z Fold8 shows two panes sideways',
+      (tester) async {
+        // About 635 x 841 dp (2448 x 1848 px, 403 ppi): under 840 upright.
+        await expectPanes(
+          tester,
+          device: 'Z Fold8',
+          platform: TargetPlatform.android,
+          portrait: const Size(635, 841),
+          split: false,
+          landscapeSplit: true,
+        );
+      },
+    );
 
-    testWidgets('the inner screen of a Galaxy Z Fold8 Ultra shows two panes', (
+    testWidgets('the inner screen of a Galaxy Z Fold8 Ultra keeps one pane', (
       tester,
     ) async {
-      // About 740 x 822 dp (2256 x 2504 px, 422 ppi).
+      // About 740 x 822 dp (2256 x 2504 px, 422 ppi): under 840 either way.
+      // Without a fold feature; a separating fold still splits at the fold.
       await expectPanes(
         tester,
         device: 'Z Fold8 Ultra',
         platform: TargetPlatform.android,
         portrait: const Size(740, 822),
-        split: true,
+        split: false,
       );
     });
 
-    testWidgets('the inner screen of an iPhone Fold shows two panes', (
+    testWidgets('the inner screen of an iPhone Duo shows two panes sideways', (
       tester,
     ) async {
       // About 640 x 904 pt, from the leaked 1920 x 2713 px at 3x.
       await expectPanes(
         tester,
-        device: 'iPhone Fold',
+        device: 'iPhone Duo',
         platform: TargetPlatform.iOS,
         portrait: const Size(640, 904),
-        split: true,
+        split: false,
+        landscapeSplit: true,
       );
       await expectPanes(
         tester,
-        device: 'iPhone Fold, smaller leak',
+        device: 'iPhone Duo, smaller leak',
         platform: TargetPlatform.iOS,
         portrait: const Size(626, 890),
-        split: true,
+        split: false,
+        landscapeSplit: true,
       );
     });
 
-    testWidgets('a tablet shows two panes on Android and iOS', (tester) async {
+    testWidgets('a tablet shows two panes sideways on Android and iOS', (
+      tester,
+    ) async {
       await expectPanes(
         tester,
         device: 'tablet',
         platform: TargetPlatform.android,
         portrait: const Size(800, 1280),
-        split: true,
+        split: false,
+        landscapeSplit: true,
       );
       await expectPanes(
         tester,
         device: 'iPad',
         platform: TargetPlatform.iOS,
         portrait: const Size(820, 1180),
-        split: true,
+        split: false,
+        landscapeSplit: true,
       );
     });
 
@@ -538,8 +732,8 @@ void main() {
     test('canSplit needs the width and the short side', () {
       const handheld = FoldableBreakpoints.handheld();
 
-      expect(handheld.canSplit(600, const Size(600, 800)), isTrue);
-      expect(handheld.canSplit(599, const Size(599, 800)), isFalse);
+      expect(handheld.canSplit(840, const Size(840, 800)), isTrue);
+      expect(handheld.canSplit(839, const Size(839, 800)), isFalse);
       expect(handheld.canSplit(900, const Size(900, 599)), isFalse);
       // A scaffold inside a bigger window still needs its own width.
       expect(handheld.canSplit(500, const Size(900, 900)), isFalse);
@@ -551,16 +745,16 @@ void main() {
 
     test('copyWith, equality and toString', () {
       const base = FoldableBreakpoints.handheld();
-      final changed = base.copyWith(split: 840);
+      final changed = base.copyWith(split: 700);
 
-      expect(changed.split, 840);
+      expect(changed.split, 700);
       expect(changed.splitMinShortestSide, base.splitMinShortestSide);
       expect(changed.rail, base.rail);
       expect(changed.wideRail, base.wideRail);
       expect(changed, isNot(base));
-      expect(changed.copyWith(split: 600), base);
+      expect(changed.copyWith(split: 840), base);
       expect(changed.hashCode, isNot(base.hashCode));
-      expect(base.toString(), contains('split: 600'));
+      expect(base.toString(), contains('split: 840'));
     });
   });
 
@@ -788,7 +982,8 @@ void main() {
     testWidgets('folds that do not split the width are ignored', (
       tester,
     ) async {
-      // A horizontal fold (laptop posture) and a camera cutout.
+      // A flat horizontal fold (a crease the content may cross, which only a
+      // separating one stacks the panes around) and a camera cutout.
       await _pumpScaffold(
         tester,
         const Size(1000, 700),
@@ -797,7 +992,7 @@ void main() {
           DisplayFeature(
             bounds: const Rect.fromLTRB(0, 340, 1000, 360),
             type: DisplayFeatureType.fold,
-            state: DisplayFeatureState.postureHalfOpened,
+            state: DisplayFeatureState.postureFlat,
           ),
           DisplayFeature(
             bounds: const Rect.fromLTRB(480, 0, 520, 40),
@@ -839,9 +1034,11 @@ void main() {
             alignment: Alignment.centerLeft,
             child: SizedBox(
               width: 600,
-              child: FoldableScaffold(
-                bodyBuilder: (_, _) => const Text('body'),
-                secondaryBodyBuilder: (_, _) => const Text('secondary'),
+              child: TestBreakpoints(
+                child: FoldableScaffold(
+                  bodyBuilder: (_, _) => const Text('body'),
+                  secondaryBodyBuilder: (_, _) => const Text('secondary'),
+                ),
               ),
             ),
           ),
@@ -930,6 +1127,378 @@ void main() {
       expect(a.hashCode, b.hashCode);
       expect(a, isNot(c));
       expect(a.toString(), contains('isSeparating: true'));
+    });
+  });
+
+  group('text direction (RTL)', () {
+    DisplayFeature hinge(double left, double right, double height) {
+      return DisplayFeature(
+        bounds: Rect.fromLTRB(left, 0, right, height),
+        type: DisplayFeatureType.hinge,
+        state: DisplayFeatureState.postureFlat,
+      );
+    }
+
+    DisplayFeature fold(
+      double x,
+      double height, {
+      DisplayFeatureState state = DisplayFeatureState.postureFlat,
+    }) {
+      return DisplayFeature(
+        bounds: Rect.fromLTRB(x, 0, x, height),
+        type: DisplayFeatureType.fold,
+        state: state,
+      );
+    }
+
+    Future<void> pumpRtl(
+      WidgetTester tester, {
+      required Size size,
+      TargetPlatform platform = TargetPlatform.linux,
+      bool secondary = false,
+      bool withNavigation = false,
+      List<double> snapWidths = const [],
+      List<DisplayFeature> features = const [],
+      double minBodySize = 200.0,
+      FakeViewPadding? viewPadding,
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.view.displayFeatures = features;
+      if (viewPadding != null) {
+        tester.view.viewPadding = viewPadding;
+        tester.view.padding = viewPadding;
+      }
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: platform),
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: TestBreakpoints(
+              child: FoldableScaffold(
+                followFold: true,
+                minBodySize: minBodySize,
+                snapWidths: snapWidths,
+                body: const Text('body'),
+                secondaryBody: secondary ? const Text('secondary') : null,
+                primaryNavigation: withNavigation
+                    ? SizedBox.expand(
+                        key: const Key('rail_builder'),
+                        child: const Text('rail'),
+                      )
+                    : null,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the navigation rail is on the right in RTL', (tester) async {
+      await pumpRtl(tester, size: const Size(800, 600), withNavigation: true);
+
+      expect(find.text('rail'), findsOneWidget);
+      final rail = tester.getRect(find.byKey(const Key('rail_builder')));
+      expect(rail.right, closeTo(800, 0.01));
+      expect(rail.width, closeTo(72, 0.01));
+      // The pane area ends where the rail starts.
+      final body = tester.getRect(
+        find.byKey(const Key('body_builder'), skipOffstage: false),
+      );
+      expect(body.right, closeTo(728, 0.01));
+    });
+
+    testWidgets('the rail takes the start side system inset in RTL', (
+      tester,
+    ) async {
+      await pumpRtl(
+        tester,
+        size: const Size(900, 600),
+        withNavigation: true,
+        viewPadding: const FakeViewPadding(right: 44),
+      );
+
+      final rail = tester.getRect(find.byKey(const Key('rail_builder')));
+      // The rail is the extent: the slot is 72 + the right inset (116) and the
+      // inset strip is left clear (the keyed widget used to fill the slot).
+      expect(rail.width, closeTo(72, 0.01));
+      expect(rail.right, closeTo(856, 0.01));
+      // The rail took the start side inset, the pane area ends where it starts.
+      final body = tester.getRect(
+        find.byKey(const Key('body_builder'), skipOffstage: false),
+      );
+      expect(body.right, closeTo(784, 0.01));
+    });
+
+    testWidgets('the secondary body is on the left in a split RTL layout', (
+      tester,
+    ) async {
+      await pumpRtl(
+        tester,
+        size: const Size(1400, 600),
+        secondary: true,
+        withNavigation: true,
+      );
+
+      final rail = tester.getRect(find.byKey(const Key('rail_builder')));
+      expect(rail.right, closeTo(1400, 0.01));
+      expect(rail.width, closeTo(192, 0.01)); // the wide rail
+
+      final secondary = tester.getRect(
+        find.byKey(const Key('secondary_body_builder'), skipOffstage: false),
+      );
+      final divider = tester.getRect(find.byKey(const Key('pane_divider')));
+      final body = tester.getRect(
+        find.byKey(const Key('body_builder'), skipOffstage: false),
+      );
+
+      expect(secondary.left, closeTo(0, 0.01));
+      expect(secondary.right, closeTo(divider.left, 0.01));
+      expect(divider.right, closeTo(body.left, 0.01));
+      expect(body.right, closeTo(1400 - 192, 0.01)); // rail on the right edge
+      expect(_paneWidth(tester, 'secondary_body_builder'), greaterThan(0));
+      expect(_paneWidth(tester, 'body_builder'), greaterThan(0));
+    });
+
+    testWidgets('dragging left shrinks the secondary pane in RTL', (
+      tester,
+    ) async {
+      await pumpRtl(tester, size: const Size(1400, 600), secondary: true);
+
+      await tester.drag(
+        find.byKey(const Key('pane_divider')),
+        const Offset(-5000, 0),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_paneWidth(tester, 'secondary_body_builder'), closeTo(200, 0.01));
+      expect(_layout(tester).primaryVisible, isTrue);
+      expect(_layout(tester).secondaryVisible, isTrue);
+    });
+
+    testWidgets('snapWidths snap to the secondary width in RTL', (
+      tester,
+    ) async {
+      await pumpRtl(
+        tester,
+        size: const Size(1400, 600),
+        secondary: true,
+        minBodySize: 100,
+        snapWidths: const [360.0],
+      );
+      // The divider starts at half of the pane area; drag it left so the
+      // secondary body lands on 360.
+      await tester.drag(
+        find.byKey(const Key('pane_divider')),
+        const Offset(-340, 0),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_paneWidth(tester, 'secondary_body_builder'), closeTo(360, 0.01));
+    });
+
+    testWidgets(
+      'a separating hinge puts the secondary body on the left in RTL',
+      (tester) async {
+        await pumpRtl(
+          tester,
+          size: const Size(1000, 700),
+          secondary: true,
+          features: [hinge(480, 520, 700)],
+        );
+
+        expect(
+          _paneWidth(tester, 'secondary_body_builder'),
+          closeTo(480, 0.01),
+        );
+        expect(_paneWidth(tester, 'pane_divider'), closeTo(40, 0.01));
+        expect(_paneWidth(tester, 'body_builder'), closeTo(480, 0.01));
+
+        final secondary = tester.getRect(
+          find.byKey(const Key('secondary_body_builder'), skipOffstage: false),
+        );
+        final divider = tester.getRect(find.byKey(const Key('pane_divider')));
+        final body = tester.getRect(
+          find.byKey(const Key('body_builder'), skipOffstage: false),
+        );
+        expect(secondary.left, closeTo(0, 0.01));
+        expect(secondary.right, closeTo(480, 0.01));
+        expect(divider.left, closeTo(480, 0.01));
+        expect(divider.right, closeTo(520, 0.01));
+        expect(body.left, closeTo(520, 0.01));
+        expect(body.right, closeTo(1000, 0.01));
+      },
+    );
+
+    testWidgets('a separating hinge plus a rail in RTL', (tester) async {
+      await pumpRtl(
+        tester,
+        size: const Size(1000, 700),
+        secondary: true,
+        withNavigation: true,
+        features: [hinge(480, 520, 700)],
+      );
+
+      expect(_paneWidth(tester, 'secondary_body_builder'), closeTo(480, 0.01));
+      expect(_paneWidth(tester, 'pane_divider'), closeTo(40, 0.01));
+      expect(_paneWidth(tester, 'body_builder'), closeTo(408, 0.01));
+      // Rail on the right edge, then body, divider, secondary body to its left.
+      final rail = tester.getRect(find.byKey(const Key('rail_builder')));
+      final divider = tester.getRect(find.byKey(const Key('pane_divider')));
+      final body = tester.getRect(
+        find.byKey(const Key('body_builder'), skipOffstage: false),
+      );
+      expect(rail.right, closeTo(1000, 0.01));
+      expect(rail.left, closeTo(928, 0.01)); // 72 wide, on the right edge
+      expect(body.right, closeTo(928, 0.01));
+      expect(divider.right, closeTo(520, 0.01));
+      expect(divider.left, closeTo(480, 0.01));
+    });
+
+    testWidgets('a flat fold starts the divider on the crease in RTL', (
+      tester,
+    ) async {
+      await pumpRtl(
+        tester,
+        size: const Size(1400, 800),
+        secondary: true,
+        features: [fold(900, 800)],
+      );
+
+      final divider = tester.getRect(find.byKey(const Key('pane_divider')));
+      expect(divider.center.dx, closeTo(900, 0.01));
+      expect(_paneWidth(tester, 'secondary_body_builder'), closeTo(888, 0.01));
+    });
+
+    testWidgets('a half-open fold separates like a hinge in RTL', (
+      tester,
+    ) async {
+      await pumpRtl(
+        tester,
+        size: const Size(700, 800),
+        secondary: true,
+        features: [
+          fold(350, 800, state: DisplayFeatureState.postureHalfOpened),
+        ],
+      );
+
+      expect(_layout(tester).primaryVisible, isTrue);
+      expect(_layout(tester).secondaryVisible, isTrue);
+      expect(_paneWidth(tester, 'secondary_body_builder'), closeTo(350, 0.01));
+      expect(_paneWidth(tester, 'body_builder'), closeTo(350, 0.01));
+    });
+  });
+
+  group('forwarded Scaffold parameters', () {
+    Future<void> pumpForwarded(
+      WidgetTester tester, {
+      Widget? secondaryBody,
+    }) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.linux),
+          home: TestBreakpoints(
+            child: FoldableScaffold(
+              body: const Text('body'),
+              secondaryBody: secondaryBody,
+              floatingActionButtonAnimator:
+                  FloatingActionButtonAnimator.scaling,
+              persistentFooterButtons: const [Text('footer')],
+              persistentFooterAlignment: AlignmentDirectional.centerStart,
+              persistentFooterDecoration: const BoxDecoration(
+                color: Colors.red,
+              ),
+              onDrawerChanged: (opened) {},
+              onEndDrawerChanged: (opened) {},
+              drawerDragStartBehavior: DragStartBehavior.down,
+              drawerScrimColor: Colors.black,
+              drawerEdgeDragWidth: 12.0,
+              drawerEnableOpenDragGesture: false,
+              endDrawerEnableOpenDragGesture: false,
+              restorationId: 'restoration',
+              drawerBarrierDismissible: false,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Scaffold scaffoldOf(WidgetTester tester) =>
+        tester.widget<Scaffold>(find.byType(Scaffold));
+
+    testWidgets('forwards the new Scaffold parameters', (tester) async {
+      await pumpForwarded(tester);
+
+      final scaffold = scaffoldOf(tester);
+      expect(
+        scaffold.floatingActionButtonAnimator,
+        const TypeMatcher<FloatingActionButtonAnimator>(),
+      );
+      expect(scaffold.persistentFooterButtons, hasLength(1));
+      expect(
+        scaffold.persistentFooterAlignment,
+        AlignmentDirectional.centerStart,
+      );
+      expect(
+        scaffold.persistentFooterDecoration,
+        const TypeMatcher<BoxDecoration>(),
+      );
+      expect(scaffold.onDrawerChanged, isNotNull);
+      expect(scaffold.onEndDrawerChanged, isNotNull);
+      expect(scaffold.drawerDragStartBehavior, DragStartBehavior.down);
+      expect(scaffold.drawerScrimColor, Colors.black);
+      expect(scaffold.drawerEdgeDragWidth, 12.0);
+      expect(scaffold.drawerEnableOpenDragGesture, isFalse);
+      expect(scaffold.endDrawerEnableOpenDragGesture, isFalse);
+      expect(scaffold.restorationId, 'restoration');
+      expect(scaffold.drawerBarrierDismissible, isFalse);
+    });
+
+    testWidgets('extendBody defaults to false', (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.linux),
+          home: const TestBreakpoints(
+            child: FoldableScaffold(body: Text('body')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(scaffoldOf(tester).extendBody, isFalse);
+    });
+
+    testWidgets('extendBody can still be set to true', (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.linux),
+          home: const TestBreakpoints(
+            child: FoldableScaffold(
+              body: Text('body'),
+              extendBody: const FoldableExtendBody.all(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(scaffoldOf(tester).extendBody, isTrue);
     });
   });
 }

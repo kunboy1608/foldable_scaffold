@@ -1,3 +1,29 @@
+## 1.0.0
+
+First stable release: the API now follows semantic versioning.
+
+**Breaking: the router was rewritten.** `FoldableNavigator`, sessions
+(`FoldableSession*`), `FoldableRouterDelegate` and `FoldableRouterConfig`
+are gone. The new API:
+
+* Routes are classes: `FoldableFlatRoute` (outside a shell) or
+  `FoldableShellChildRoute` (inside a `FoldableShellRoute`). A route has a
+  `segment`, typed `params` (query string), a `parent` chain and an
+  optional async `redirect(context, state)`.
+* `FoldableRouter(initial:, routes:, notFoundBuilder:)` with
+  `routerConfig` for `MaterialApp.router`. Navigation: `open` (replace the
+  stack with the parent chain), `push` / `pop` (one page, with a result),
+  `openUri`, `refresh`, `routeFor`, `close(context)`.
+* Optional `pendingBuilder` and `ready` to hold the first navigation
+  (splash screen), `navigatorKey` for dialogs, `pageTransitions`.
+* `FoldableShellRoute`: a persistent frame with one stack per tab
+  (`goBranch`), predictive back and heroes per tab.
+* Two panes: `buildPanes` shows the last two pages of a tab side by side;
+  works with `FoldableScaffold` (`paneOf`, `FoldablePagesAnchor`).
+* `FoldableParams` reads typed query parameters in the `routes` table.
+* Redirect loops and limits fail with `FoldableRedirectException`.
+* Depends on `foldable_core` and `material_ui`.
+
 ## 0.1.0-dev.2
 
 * `FoldableSessionStack.initRoute` is optional: without it the session starts

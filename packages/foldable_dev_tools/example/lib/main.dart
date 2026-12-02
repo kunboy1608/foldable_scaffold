@@ -1,105 +1,50 @@
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:foldable_dev_tools/foldable_dev_tools.dart';
 import 'package:foldable_router/foldable_router.dart';
 import 'package:foldable_scaffold/foldable_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 
-void main() => runApp(const DevToolsExample());
+import 'routes.dart';
 
-class ListRoute extends FoldableRoute {
-  const ListRoute();
+export 'routes.dart';
+export 'shell.dart';
 
-  @override
-  String get path => '/list';
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      children: [
-        for (var index = 1; index <= 10; index++)
-          ListTile(
-            title: Text('Item $index'),
-            onTap: () => _router.push(DetailRoute(id: '$index')),
-          ),
-      ],
-    );
-  }
+/// `foldable_router` and `foldable_scaffold` together, under the dev tools.
+///
+/// Three tabs (Home, Users, Profile) in a shell drawn by a `FoldableScaffold`
+/// (see `shell.dart`): the Users tab shows the list and the detail side by
+/// side from 840 wide or on a fold, the others keep one pane. Open the dev
+/// tools with the bug button in the corner: pick a device, add a hinge, slow
+/// the animations down and watch the panes and the navigation log.
+void main() {
+  usePathUrlStrategy();
+  runApp(DevToolsExampleApp(router: createRouter()));
 }
 
-class DetailRoute extends FoldableRoute {
-  const DetailRoute({this.id});
+class DevToolsExampleApp extends StatelessWidget {
+  const DevToolsExampleApp({super.key, required this.router, this.controller});
 
-  final String? id;
+  final FoldableRouter router;
 
-  @override
-  String get path => '/detail';
-
-  @override
-  Map<String, Object?> get query => {'id': id};
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: const FoldableBackButton(),
-        title: Text('Item ${id ?? ''}'),
-      ),
-      body: Center(child: Text('Detail of item ${id ?? ''}')),
-    );
-  }
-}
-
-FoldableRoute? _match(Uri uri) {
-  return switch (uri.path) {
-    '/list' => const ListRoute(),
-    '/detail' => DetailRoute(id: RouteQuery.fromUri(uri).string('id')),
-    _ => null,
-  };
-}
-
-final _router = FoldableRouter(roots: const [ListRoute()]);
-
-final _navigatorKey = GlobalKey<NavigatorState>();
-
-final _delegate = FoldableRouterDelegate(
-  router: _router,
-  config: FoldableRouterConfig(
-    matcher: _match,
-    notFound: (uri) => const ListRoute(),
-  ),
-  navigatorKey: _navigatorKey,
-  builder: (context) => FoldableNavigator(
-    controller: _router.controller,
-    builder: (context, body, secondaryBody) {
-      return FoldableScaffold(
-        topNavigationBuilder: (context, constraints) =>
-            AppBar(title: const Text('Open the bug button')),
-        bodyBuilder: (_, _) =>
-            Stack(children: [const FoldablePaneLayoutObserver(), body]),
-        secondaryBodyBuilder: (_, _) => secondaryBody,
-        hasSecondaryBody: secondaryBody != null,
-      );
-    },
-  ),
-);
-
-/// The router example, with the dev tools overlay on top: size the window,
-/// draw a hinge, slow the animations down and watch the navigation log.
-class DevToolsExample extends StatelessWidget {
-  const DevToolsExample({super.key});
+  /// The state of the dev tools, for tests. One is created when omitted.
+  final FoldableDevToolsController? controller;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'foldable_dev_tools',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepOrange),
+      title: 'foldable_dev_tools example',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.indigo),
+      darkTheme: ThemeData.dark(useMaterial3: true),
+      routerConfig: router.routerConfig,
+      builder: (context, child) => FoldableDevTools(
+        controller: controller,
+        router: router,
+        // On iOS: the fold and the side where the device wants its vertical
+        // bars (iPhone Duo), read by every FoldableScaffold below. Elsewhere
+        // it does nothing.
+        child: FoldablePlatformScope(child: child!),
       ),
-      routerDelegate: _delegate,
-      routeInformationParser: const FoldableRouteInformationParser(),
-      builder: (context, child) {
-        // Release safe: the overlay only shows in debug builds.
-        return FoldableDevTools(router: _router, child: child!);
-      },
     );
   }
 }

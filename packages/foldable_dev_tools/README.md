@@ -1,69 +1,77 @@
 # foldable_dev_tools
 
-> [!WARNING]
-> **Experimental.** This is a prerelease (`0.1.0-dev.1`). The API will change
-> without notice and the package is not ready for production use.
+An in-app overlay for
+[foldable_scaffold](https://pub.dev/packages/foldable_scaffold) and
+[foldable_router](https://pub.dev/packages/foldable_router), for when you have
+no foldable on the desk: simulate a phone, a foldable or a tablet, add a
+hinge, slow animations down, and watch the panes and the router.
 
-An in-app development overlay for
-[foldable_scaffold](https://github.com/kunboy1608/foldable_scaffold/tree/main/packages/foldable_scaffold)
-and
-[foldable_router](https://github.com/kunboy1608/foldable_scaffold/tree/main/packages/foldable_router).
-
-Use it when you do not have a foldable on the desk: pretend the window is a
-phone or an open foldable, draw a hinge, slow the animations down, and watch
-what the router does.
+Outside debug builds it returns the app unchanged, so it can stay in your
+code.
 
 ## Install
 
 ```sh
-flutter pub add foldable_dev_tools:^0.1.0-dev.1
+flutter pub add --dev foldable_dev_tools
 ```
 
 ## Usage
 
-Wrap the app **inside** `MaterialApp.builder`, so the overlay can use the app's
-theme:
+Put `FoldableDevTools` in `MaterialApp.builder`, and the app's
+`FoldableBreakpointsScope` **below** it, so the breakpoints follow the
+simulated device:
 
 ```dart
-MaterialApp(
+MaterialApp.router(
+  routerConfig: router.routerConfig,
   builder: (context, child) => FoldableDevTools(
-    router: router, // optional, logs push/pop/go
-    child: child!,
+    router: router, // optional: logs the navigations
+    child: Builder(
+      builder: (context) => FoldableBreakpointsScope(
+        breakpoints: FoldableBreakpoints.forPlatform(Theme.of(context).platform),
+        child: child!,
+      ),
+    ),
   ),
-  // ...
 )
 ```
 
-A small bug button appears in the corner of the screen and opens the panel.
+A bug button in the corner opens the panel.
 
-## What the panel does
+## The panel
 
-* **Viewport**: presets (phone, large phone, foldable closed/open, tablet,
-  laptop, desktop) and width/height sliders. The app is wrapped in a `SizedBox`
-  and a `MediaQuery` override, so `LayoutBuilder`s (and `FoldableScaffold`)
-  react exactly like a window resize.
-* **Hinge**: simulate a hinge or a fold at any position: a hinge between two
-  screens, a flat fold or a half-open fold. It is drawn over the screen **and**
-  reported to the app in `MediaQuery.displayFeatures`, as Android does, so a
-  `FoldableScaffold` puts its panes around it. It works with or without a
-  simulated viewport.
-* **Motion**: slow every pane and page animation down (`FoldableMotion`).
-* **Panes**: the current mode (single body, single secondary, split), whether
-  the scaffold can split, and the simulated size. Add a
-  `FoldablePaneLayoutObserver` inside the scaffold to feed it:
+* **Viewport**: presets and width / height sliders. The app is laid out at
+  that size with a matching `MediaQuery`. Handheld presets also set the
+  platform of the `Theme` (breakpoints, navigation, page transitions).
+
+  | Preset | Size | Platform |
+  |---|---|---|
+  | Phone | 412 × 915 | Android |
+  | Phone, landscape | 915 × 412 | Android |
+  | Foldable closed | 360 × 800 | Android |
+  | Foldable open | 690 × 840 | Android |
+  | Foldable open, landscape | 884 × 690 | Android |
+  | Tablet | 1194 × 834 | iOS |
+  | Laptop | 1000 × 700 | the app's |
+  | Desktop | 1280 × 800 | the app's |
+
+* **Hinge**: a hinge, a flat fold or a half-open fold, vertical or
+  horizontal. It is drawn and reported in `MediaQuery.displayFeatures`, so the
+  scaffold reacts like on a real device.
+* **Motion**: everything 5 times slower (`timeDilation`), page transitions
+  included.
+* **Panes**: the scaffold's layout, breakpoints and fold. Needs a
+  `FoldablePaneLayoutObserver` inside the scaffold:
 
   ```dart
   FoldableScaffold(
-    bodyBuilder: (_, _) => Stack(
-      children: [const FoldablePaneLayoutObserver(), body],
-    ),
+    body: Stack(children: [const FoldablePaneLayoutObserver(), panes.primary]),
     // ...
   )
   ```
 
-* **Navigation**: the last navigations with their URL, branch and stack depth.
-  Add the router with `FoldableDevTools(router: router)` or
-  `router.addObserver(controller)`.
+* **Navigation**: the last stack changes of the router (location, size, and
+  push / pop / replace).
 
 ## From code and tests
 
@@ -71,19 +79,22 @@ A small bug button appears in the corner of the screen and opens the panel.
 final controller = FoldableDevToolsController()
   ..viewport = FoldableViewport.foldableOpen
   ..showHinge = true
+  ..hingeMode = FoldableHingeMode.foldHalfOpen
   ..slowMotion = true;
 
 FoldableDevTools(controller: controller, router: router, child: app);
 ```
 
-The controller has `isOpen`, `viewport`, `setViewportSize`, `showHinge`,
-`hingeMode`, `hingePosition`, `hingeThickness`, `slowMotion`, `pane`, `events` and `clearEvents`.
-
-## Release safe
-
-`FoldableDevTools` only shows the overlay in debug builds; in release it
-returns its child unchanged, so it is safe to leave in `MaterialApp.builder`.
+The controller also has `isOpen`, `setViewportSize`, `hingeAxis`,
+`hingePosition`, `hingeThickness`, `pane`, `navigations` and
+`clearNavigations`.
 
 ## Example
 
-Run [`example/`](example/lib/main.dart).
+[`example/`](https://github.com/kunboy1608/foldable_scaffold/tree/main/packages/foldable_dev_tools/example)
+is a three-tab app built with `foldable_router` and `foldable_scaffold` (list
+and detail side by side from 840 wide or at a fold). Its **Showcase** panel
+(tune button in the app bar) changes the scaffold options and the router's
+page transitions live; the Home tab demonstrates `open`, `push` with a
+result, guards, `refresh`, `openUri`, `navigatorKey` and
+`FoldableRouter.close`.

@@ -1,5 +1,5 @@
 name: foldable_dev_tools_example
-description: Demo of the foldable_dev_tools package.
+description: foldable_router and foldable_scaffold together, under the foldable_dev_tools overlay.
 publish_to: none
 
 environment:
@@ -9,10 +9,16 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  foldable_dev_tools: ^0.1.0-dev.1
-  foldable_router: ^0.1.0-dev.1
-  foldable_scaffold: ^0.1.0-dev.1
+  flutter_web_plugins:
+    sdk: flutter
+  foldable_dev_tools: ^1.0.0
+  foldable_router: ^1.0.0
+  foldable_scaffold: ^1.0.0
   material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
 
 flutter:
   uses-material-design: true

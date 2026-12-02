@@ -5,9 +5,9 @@ import 'package:flutter/widgets.dart';
 /// visible pane instantly instead of animating the pane resize on top of the
 /// slide.
 ///
-/// `FoldableNavigator` (in `foldable_router`) provides this scope around the
-/// widget its builder returns, so a `FoldableScaffold` built there picks the
-/// signal up without wiring. Use `FoldableScaffold.paneTransition` to supply
+/// `FoldableRouter` (in `foldable_router`) provides this scope around every
+/// shell (`FoldableShellRoute.buildShell`), so a `FoldableScaffold` built in
+/// `buildPanes` picks the signal up without wiring. Use `FoldableScaffold.paneTransition` to supply
 /// your own signal instead.
 class FoldablePaneTransitionScope
     extends InheritedNotifier<ValueListenable<bool>> {

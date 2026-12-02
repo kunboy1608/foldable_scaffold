@@ -1,18 +1,14 @@
 # foldable_core
 
-> [!WARNING]
-> **Experimental.** This is a prerelease (`0.1.0-dev.1`). The API will change
-> without notice and the package is not ready for production use.
+The small shared pieces that let `foldable_scaffold` and `foldable_router`
+work together without depending on each other. You rarely need it directly:
+both packages re-export it.
 
-Small shared signals that let `foldable_scaffold` and `foldable_router` work
-together without depending on each other.
-
-| Widget | Carries | Provided by | Read by |
-|---|---|---|---|
-| `FoldableScaffoldScope` | `canSplit`: wide enough for two panes | scaffold | router |
-| `FoldablePaneLayout` | which panes are visible | scaffold | router, dev tools |
-| `FoldablePaneTransitionScope` | pages are sliding right now | router | scaffold |
-| `FoldableMotion` | animation duration scaling | dev tools, tests | scaffold, router |
-
-You rarely need this package directly: `foldable_scaffold` and
-`foldable_router` both re-export it.
+| Class | What it does |
+|---|---|
+| `FoldableBreakpoints`, `FoldableBreakpointsScope` | the widths at which a scaffold goes from one pane to two (`handheld`, `desktop`, `forPlatform`) |
+| `FoldableFold` | the fold or hinge of the device, from `MediaQuery.displayFeaturesOf` |
+| `FoldablePaneLayout`, `FoldableScaffoldScope` | which panes the scaffold shows, and whether it can split (read by the router) |
+| `FoldablePaneTransitionScope` | a page transition is running (set by the router, read by the scaffold) |
+| `FoldablePagesAnchor`, `FoldablePagesLayer` | where a layout wants the router's pages painted |
+| `FoldableMotion` | scales the pane animations of the scaffold |

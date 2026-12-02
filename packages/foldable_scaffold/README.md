@@ -1,219 +1,220 @@
 # foldable_scaffold
 
-> [!WARNING]
-> **Experimental.** This is a prerelease (`0.1.0-dev.1`). The API will change
-> without notice and the package is not ready for production use.
-
 A [Scaffold](https://pub.dev/documentation/material_ui/latest/material_ui/Scaffold-class.html)
-with two panes, for foldables, tablets and desktop windows.
+with two panes, for foldables, tablets and desktop windows: one pane on a
+phone, body and secondary body side by side on a wide screen or at a fold,
+with a draggable divider and a navigation bar or rail.
 
-The scaffold only takes care of the layout: you fill the panes with anything
-you like. [`foldable_router`](../foldable_router) puts a page stack in them,
-but a `FoldableScaffold` works on its own.
+The scaffold only does the layout; you fill the panes.
+[`foldable_router`](https://pub.dev/packages/foldable_router) can put a page
+stack in them, but the scaffold works on its own.
 
 ## Install
 
 ```sh
-flutter pub add foldable_scaffold:^0.1.0-dev.1
+flutter pub add foldable_scaffold
 ```
 
 ## Usage
 
 ```dart
-import 'package:foldable_scaffold/foldable_scaffold.dart';
-import 'package:material_ui/material_ui.dart';
-
-class MailScreen extends StatefulWidget {
-  const MailScreen({super.key});
-
-  @override
-  State<MailScreen> createState() => _MailScreenState();
-}
-
 class _MailScreenState extends State<MailScreen> {
   String? _message;
 
   @override
-  Widget build(BuildContext context) {
-    return FoldableScaffold(
-      topNavigationBuilder: (context, constraints) =>
-          AppBar(title: const Text('Mail')),
-      primaryNavigationBuilder: (context, constraints, padding) =>
-          NavigationRail(/* ... */),
-      bottomNavigationBuilder: (context, constraints) =>
-          NavigationBar(/* ... */),
-      bodyBuilder: (context, constraints) => ListView(
-        children: [
-          ListTile(
-            title: const Text('Hello'),
-            onTap: () => setState(() => _message = 'Hello'),
-          ),
-        ],
-      ),
-      hasSecondaryBody: _message != null,
-      secondaryBodyBuilder: (context, constraints) =>
-          Center(child: Text(_message ?? '')),
-      // hasSecondaryBody: false hides the second pane. Without it, the scaffold
-      // calls the builder an extra time to see whether it returns null.
-      onSecondBodyClose: (didPop, _) => setState(() => _message = null),
-    );
-  }
+  Widget build(BuildContext context) => FoldableScaffold(
+    appBar: AppBar(title: const Text('Mail')),
+    primaryNavigation: NavigationRail(/* ... */), // wide: a rail
+    bottomNavigationBar: NavigationBar(/* ... */), // narrow: a bar
+    body: ListView(
+      children: [
+        ListTile(
+          title: const Text('Hello'),
+          onTap: () => setState(() => _message = 'Hello'),
+        ),
+      ],
+    ),
+    hasSecondaryBody: _message != null,
+    secondaryBody: Center(child: Text(_message ?? '')),
+    onSecondBodyClose: (didPop, _) => setState(() => _message = null),
+  );
 }
 ```
+
+* Each slot takes a widget or a builder that gets the slot's constraints
+  (`bodyBuilder`, `secondaryBodyBuilder`, `appBarBuilder`,
+  `primaryNavigationBuilder`, `bottomNavigationBarBuilder`), not both.
+* The second pane exists when `secondaryBody` is passed and
+  `hasSecondaryBody` is true (the default).
+* In one pane, the secondary body replaces the body (`focusOnPrimaryBody`
+  keeps the body).
+* A hidden pane stays mounted (its state is kept) but takes no focus,
+  semantics, pointers or ticks.
+* The other `Scaffold` arguments (`floatingActionButton`, `drawer`,
+  `endDrawer`, `bottomSheet`, `persistentFooterButtons`,
+  `resizeToAvoidBottomInset`, ...) are forwarded with the same names.
 
 ## Layout rules
 
-The width at which the scaffold changes layout depends on the platform. Android
-and iOS (also in a mobile browser) are *handheld*, everything else is *desktop*.
+Android and iOS are *handheld*, other platforms are *desktop*:
 
 | Scaffold width | Handheld | Desktop |
-| --- | --- | --- |
-| < 600 | one pane, `bottomNavigationBuilder` | one pane, `bottomNavigationBuilder` |
-| 600 and above | `primaryNavigationBuilder` on the left | `primaryNavigationBuilder` on the left |
-| two panes | from 600, if the window is at least 600 on its **short** side | from 1200 |
+|---|---|---|
+| < 600 | one pane, bottom bar | one pane, bottom bar |
+| ≥ 600 | rail on the start side | rail on the start side |
+| two panes | from 840, if the short side is ≥ 600 | from 1200 |
 
-On a handheld, body and secondary body are shown side by side, with a draggable
-divider, on the inner screen of a foldable (a Galaxy Z Fold, an unfolded iPhone
-Fold) and on a tablet. A phone keeps one pane in either orientation: it is never
-more than about 480 on its short side. A narrow window, such as half a tablet in
-multi-window, keeps one pane too.
-
-| Device | Window (logical size) | Panes |
-| --- | --- | --- |
-| Phone | 360 x 800 to 440 x 956, also sideways | one |
-| Galaxy Z Fold8, folded | about 411 x 960 | one |
-| Galaxy Z Fold8, open | about 635 x 841 | two |
-| Galaxy Z Fold8 Ultra, open | about 740 x 822 | two |
-| iPhone Fold, open (not released, sizes are leaks) | about 640 x 904 | two |
-| Tablet | 800 x 1280 | two |
-| Desktop window | 1200 and wider | two |
-
-The sizes of the foldables are worked out from their published pixel counts and
-densities: check them on your device by printing `MediaQuery.sizeOf(context)`.
-
-Override the default with `breakpoints`:
+A phone always has one pane; an open foldable or a tablet gets two when held
+sideways (or at a fold). Override with `breakpoints`:
 
 ```dart
 FoldableScaffold(
-  // Split from 840 wide, on any platform and whatever the height.
-  breakpoints: const FoldableBreakpoints(split: 840),
-  // ...
+  breakpoints: const FoldableBreakpoints(split: 840), // any platform
+  // or: const FoldableBreakpoints.handheld(split: 700)
 )
-
-// Or start from one of the two presets.
-breakpoints: const FoldableBreakpoints.handheld(split: 700),
 ```
 
-* In a single-pane layout the secondary body replaces the body. Set
-  `focusOnPrimaryBody` to keep the body when the secondary body is open.
-* The divider stops where either pane would get narrower than `minBodySize`.
-  A pane that still ends up narrower than `minBodySize`, because the available
-  width cannot hold two of them, collapses into the other one.
-* Switching the one visible pane is instant while `paneTransition` is true, so
-  a page slide does not run a pane resize on top of it.
-  `FoldablePaneTransitionScope` provides that signal automatically when a
-  `FoldableNavigator` builds the scaffold.
+`FoldableBreakpointsScope` sets them for every scaffold below it. A pane
+narrower than `minBodySize` collapses into the other one.
 
-## Insets
+## Navigation placement
 
-The panes get the `MediaQuery` that the `Scaffold` makes for its body, so a
-`ListView`, a `SafeArea` or a nested `Scaffold` in a pane pads the right way:
-
-| | `MediaQuery.padding.bottom` in a pane |
-| --- | --- |
-| `bottomNavigationBuilder` on screen, `extendBody: true` (the default) | the height of the bar: the pane runs under it, pad the end of the content |
-| `bottomNavigationBuilder` on screen, `extendBody: false` | 0: the pane ends above the bar |
-| no bar on screen (the rail replaces it, or no builder) | the system inset |
-
-The top inset is taken by the app bar (`topNavigationBuilder`), and the left one
-by the rail. With the keyboard open the body is resized, and the panes see no
-`viewInsets`, so a `Scaffold` in a pane does not shrink a second time.
-
-## Resizing the panes
-
-The divider is dragged. With `snapWidths` it snaps to set widths when it is
-released, like the
-[M3 pane handle](https://m3.material.io/foundations/layout/scaffold/panes):
+One `navigationBuilder` builds the navigation wherever it goes, and
+`navigationPlacement` decides where:
 
 ```dart
 FoldableScaffold(
-  // Snap to these widths when the divider is released, if a pane is within
-  // snapThreshold (32) of one. Either pane can be the one that snaps.
-  snapWidths: const [360, 412],
-  // ...
+  navigationPlacement: (info) => info.scaffoldHeight < 400
+      ? const FoldableNavigationPlacement.end()
+      : defaultNavigationPlacement(info),
+  navigationBuilder: (context, placement, constraints, padding) =>
+      placement.isSide ? NavigationRail(/* ... */) : NavigationBar(/* ... */),
 )
 ```
 
-Around a hinge the divider is not a handle, and snapping does not apply.
+| Placement | Where |
+|---|---|
+| `.bottom()` | below the panes (`Scaffold.bottomNavigationBar`) |
+| `.top()` | above the panes, under the app bar |
+| `.start()`, `.end()` | beside the panes, following the text direction |
+| `.left()`, `.right()` | beside the panes, physical side |
+| `.none()` | no navigation |
 
-## Other Scaffold slots
+`defaultNavigationPlacement` is the table above. `FoldableLayoutInfo` gives
+the resolver the sizes, platform, text direction, insets, breakpoints, fold
+and the side where the platform wants vertical bars.
 
-`floatingActionButton`, `floatingActionButtonLocation`, `drawer`, `endDrawer`,
-`bottomSheet`, `backgroundColor` and `resizeToAvoidBottomInset` go to the
-underlying `Scaffold`. They span the whole scaffold, rail and both panes.
+To share one navigation (and its animated indicator) between the scaffolds
+of several tabs, pass the same `navigationKey` to each.
+
+## Insets and `extendBody`
+
+The panes get the `MediaQuery` of the `Scaffold` body, so `SafeArea` and
+lists pad correctly. The keyboard resizes the body; panes see no
+`viewInsets`.
+
+`extendBody` is set per edge:
+
+```dart
+extendBody: const FoldableExtendBody(bottom: true), // under the bottom bar
+extendBody: const FoldableExtendBody(left: true), // under a rail on the left
+extendBody: const FoldableExtendBody.all(), // under every navigation
+```
+
+The extended pane's `MediaQuery.padding` on that side is the size of the
+navigation, so pad the end of your content.
+
+## Divider
+
+* Drag it. `snapWidths: [360, 412]` snaps a pane to those widths on release.
+* Keyboard: arrows move it by `dividerKeyboardStep` (Shift: ×4), Home / End
+  go to the ends. Screen readers see a slider (`dividerSemanticLabel`).
+* Theme with `FoldableScaffoldThemeData` in `ThemeData.extensions` (or
+  `FoldableScaffold.theme` for one scaffold): colors, handle size, animation.
+* Replace the handle with `dividerBuilder: (context, state) => ...`
+  (`state.isHovering`, `isDragging`, `isFocused`).
+* `restorationId` restores its position.
+
+### Controller
+
+```dart
+final controller = FoldableScaffoldController();
+
+FoldableScaffold(controller: controller, /* ... */);
+
+controller.secondaryWidth; // null with one pane
+controller.isSplit;
+controller.setSecondaryWidth(400);
+controller.resetDivider(); // middle, or the crease of a flat fold
+```
+
+It is a `Listenable`. `FoldableScaffold.of(context)` finds the controller of
+the closest scaffold. It does not open or close the secondary body.
 
 ## Folds and hinges
 
-On Android, a device with a vertical fold or hinge (a Galaxy Z Fold, a Pixel
-Fold, a dual-screen device) reports it in `MediaQuery.displayFeatures`. The
-scaffold reads it, as `FoldableFold`, and places the panes around it:
+The scaffold reads the fold from `MediaQuery.displayFeatures` (as
+`FoldableFold`):
 
-| The device reports | What the scaffold does |
-| --- | --- |
-| A **hinge** (two screens) | body on one screen, secondary body on the other, whatever the width. The hinge area stays empty and is not a handle. |
-| A **half-open fold** (book posture) | the same: one pane on each side of the fold. |
-| A **flat fold** (fully open) | the content crosses the crease. Two panes still follow `breakpoints`, and the divider *starts* on the crease. The user can drag it away. |
-| Nothing (a phone, a tablet, desktop, web) | nothing changes. |
+| Device reports | Layout |
+|---|---|
+| vertical hinge or half-open fold (book) | one pane on each side, whatever the width |
+| horizontal hinge or half-open fold (tabletop) | panes stacked: body above, secondary below |
+| flat vertical fold | normal rules; the divider starts on the crease |
+| flat horizontal fold, or none | normal rules |
 
-Folding or unfolding the device moves the divider back to the crease. A fold
-needs room: each side must be at least `minBodySize` wide, or the usual rules
-apply. Horizontal folds (laptop or tabletop posture) and cutouts are ignored.
+Around a hinge the divider is not draggable. The scaffold must cover the
+window for the fold to apply. `followFold: false` ignores folds.
+
+To adapt your own content:
 
 ```dart
-FoldableScaffold(
-  followFold: true, // the default; false ignores the fold
-  // ...
-)
-
-// In a pane, to adapt your own content:
 final fold = FoldableFold.maybeOf(context);
 if (fold != null && fold.isSeparating) {
-  // Keep text and buttons off the hinge area: fold.bounds.
+  // keep content off fold.bounds
 }
 ```
 
-The fold is in window coordinates, so it only applies to a scaffold as wide as
-the window. iOS and the web report no folds; there the width rules above are all
-that decide.
+`FoldablePaneLayout.maybeOf(context)` tells the widgets in a pane which panes
+are visible and how they are laid out.
 
-To try it without a foldable, run the [example](example/lib/main.dart): the
-fold button in its app bar pretends the device has a hinge or a fold. In your
-own app, `foldable_dev_tools` has the same switch.
+## iPhone Duo
 
-## Exposing the layout to the panes
-
-`FoldablePaneLayout` (and `FoldableScaffoldScope.canSplit`) is an
-`InheritedWidget` below the scaffold, so the widgets in the panes can ask what
-is visible:
+Flutter does not report the hinge, the cameras or the side of the system
+bars of iPhone Duo. The package's iOS plugin reads them (iOS 27.1+);
+`FoldablePlatformScope` puts them in `MediaQuery.displayFeatures` and
+`FoldableVerticalBarScope`:
 
 ```dart
-final layout = FoldablePaneLayout.maybeOf(context);
-if (layout?.secondaryVisible ?? false) {
-  // The details pane is on screen.
-}
-```
-
-## Animation speed
-
-`FoldableMotion` scales every duration of the foldable widgets below it:
-
-```dart
-FoldableMotion(
-  scale: (duration) => duration * 6, // slow motion
-  child: FoldableScaffold(/* ... */),
+MaterialApp(
+  builder: (context, child) => FoldablePlatformScope(child: child!),
+  home: const MyHome(),
 )
 ```
+
+Put it in `MaterialApp.builder`, below the `WidgetsApp`. On other platforms it
+does nothing.
+
+* The default placement then puts the navigation on the side the system
+  wants, inside its system strip, aligned to the bottom
+  (`placement.alignment`, `insideInset`).
+* `avoidCutouts` (default true) keeps the app bar and a rail clear of the
+  cameras.
+* The plugin supports iOS 15+, with CocoaPods or Swift Package Manager, but
+  must be built with an Xcode that has the iOS 27.1 SDK.
+
+## Motion
+
+`FoldableMotion` scales the pane animations below it:
+
+```dart
+FoldableMotion(scale: (d) => d * 6, child: FoldableScaffold(/* ... */))
+```
+
+When a page transition runs (announced by `foldable_router` through
+`FoldablePaneTransitionScope`), pane switches are instant.
 
 ## Example
 
-Run [`example/`](example/lib/main.dart) for a two-pane mail app.
+[`example/`](example/lib/main.dart) is a two-pane mail app with a fold
+simulator and every option in its end drawer.
